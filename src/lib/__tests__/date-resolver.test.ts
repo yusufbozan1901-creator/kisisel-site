@@ -28,6 +28,11 @@ describe('resolveTurkeyTimestamp', () => {
     expect(resolved).toMatch(/^2026-11-06T\d{2}:\d{2}:\d{2}\+03:00$/);
   });
 
+  it('keeps the Turkish calendar day shortly after midnight', () => {
+    expect(resolveTurkeyTimestamp('2026-12-29T00:30+03:00', DUMMY_PATH)).toBe('2026-12-29T00:30:00+03:00');
+    expect(resolveTurkeyTimestamp(new Date('2026-12-28T21:30:00Z'), DUMMY_PATH)).toBe('2026-12-29T00:30:00+03:00');
+  });
+
   it('formats non-midnight JavaScript Date objects to Turkey timezone (+03:00)', () => {
     // 12:00:00 UTC = 15:00:00 in Turkey (+03:00)
     const dateObj = new Date('2026-08-10T12:00:00Z');

@@ -2,23 +2,10 @@
   "focus": {
     "title": "YKS",
     "description": "2027 YKS sınavında ilk 20.000 yapıp tıp okumak için çalışıyorum.",
-    "status": "Çalışıyorum",
-    "updatedAt": ""
-  },
-  "shelf": {
-    "itemTitle": "THE MENTALIST",
-    "itemType": "Dizi",
-    "itemMeta": "S02",
-    "status": "Devam Ediyorum",
-    "secondaryTitle": "SUÇ VE CEZA",
-    "secondaryType": "Kitap",
-    "secondaryMeta": "",
-    "secondaryStatus": ""
+    "status": "Çalışıyorum"
   },
   "thought": {
     "quote": "Bilmediğimi bildiğimi biliyorum.",
-    "context": "",
-    "label": "",
-    "thoughtDate": ""
+    "context": ""
   }
 }

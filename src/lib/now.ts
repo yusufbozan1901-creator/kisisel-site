@@ -1,38 +1,11 @@
 import fs from 'fs';
 import path from 'path';
 import { NowStateSchema, type NowState } from './schemas';
+import { dropNulls } from './utils';
 
 const NOW_FILE_PATH = path.join(process.cwd(), 'src', 'content', 'now.json');
 
-const DEFAULT_NOW: NowState = {
-  focus: {
-    title: '',
-    description: '',
-    status: '',
-    updatedAt: '',
-  },
-  shelf: {
-    itemTitle: '',
-    itemType: '',
-    itemMeta: '',
-    status: '',
-    secondaryTitle: '',
-    secondaryType: '',
-    secondaryMeta: '',
-    secondaryStatus: '',
-    subItemTitle: '',
-    subItemType: '',
-    subItemMeta: '',
-    subItemStatus: '',
-  },
-  thought: {
-    quote: '',
-    context: '',
-    label: '',
-    thoughtDate: '',
-    date: '',
-  },
-};
+const DEFAULT_NOW: NowState = NowStateSchema.parse({});
 
 /**
  * Safely reads and validates the "Şu Sıralar" (Now) state from now.json with Zod.
@@ -49,9 +22,7 @@ export async function getNowData(): Promise<NowState> {
       return DEFAULT_NOW;
     }
 
-    const parsedJson = JSON.parse(raw);
-    const validated = NowStateSchema.safeParse(parsedJson);
-
+    const validated = NowStateSchema.safeParse(dropNulls(JSON.parse(raw)));
     if (validated.success) {
       return validated.data;
     }

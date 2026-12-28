@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import matter from 'gray-matter';
+import { parseFrontmatter } from './frontmatter';
 import { marked } from 'marked';
 import { resolveTurkeyTimestamp } from './date-resolver';
 import { ThoughtFrontmatterSchema, type ThoughtFrontmatter } from './schemas';
@@ -93,7 +93,7 @@ export async function getAllThoughts(): Promise<Thought[]> {
         const fullPath = path.join(AKIS_DIRECTORY, fileName);
         const fileContents = fs.readFileSync(fullPath, 'utf8');
 
-        const { data, content } = matter(fileContents);
+        const { data, content } = parseFrontmatter(fileContents);
         const parsed = ThoughtFrontmatterSchema.safeParse(data);
         const valid: Partial<ThoughtFrontmatter> = parsed.success ? parsed.data : {};
 
