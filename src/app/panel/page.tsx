@@ -3,6 +3,9 @@ import { cookies } from 'next/headers';
 import { LoginForm } from '@/components/panel/login-form';
 import { PanelApp } from '@/components/panel/panel-app';
 import { SESSION_COOKIE, getPanelConfig, isValidSession } from '@/lib/panel/auth';
+import type { MembersState } from '@/components/panel/members';
+import { isMembersEnabled } from '@/lib/members/db';
+import { listMembers } from '@/lib/members/members';
 import { loadPanelData } from '@/lib/panel/content';
 import { PanelError } from '@/lib/panel/github';
 import type { PanelResult } from '@/lib/panel/types';
@@ -24,6 +27,16 @@ async function load(): Promise<PanelResult> {
   }
 }
 
+async function loadMembers(): Promise<MembersState> {
+  if (!isMembersEnabled()) return { kind: 'off' };
+  try {
+    return { kind: 'on', members: await listMembers() };
+  } catch (error) {
+    console.error('Panel members:', error);
+    return { kind: 'error' };
+  }
+}
+
 function Message({ title, text }: { readonly title: string; readonly text: string }) {
   return (
     <div className="panel">
@@ -41,7 +54,7 @@ export default async function PanelPage() {
   if (!getPanelConfig()) return <Message title="Panel henüz hazır değil" text="Şifre ve anahtar kurulumu bekleniyor." />;
   if (!isValidSession(session)) return <LoginForm />;
 
-  const result = await load();
+  const [result, members] = await Promise.all([load(), loadMembers()]);
   if (!result.ok) return <Message title="Panel açılamadı" text={result.error} />;
-  return <PanelApp initialData={result.data} />;
+  return <PanelApp initialData={result.data} initialMembers={members} />;
 }

@@ -74,6 +74,12 @@ textarea.panel-long { min-height: 50vh; }
 .panel-options { display: grid; gap: 8px; margin-top: 10px; }
 .panel-options button { padding: 10px 14px; min-height: 48px; text-align: left; border: 1px solid var(--p-line); border-radius: 10px; background: var(--p-surface); }
 .panel-options button:hover { border-color: var(--p-accent); }
+.panel-request { flex-wrap: wrap; }
+.panel-request .panel-row-text { flex-basis: 180px; }
+.panel-quote-text { overflow-wrap: anywhere; }
+.panel-friend { padding: 14px 0; border-bottom: 1px solid var(--p-line); }
+.panel-friend b, .panel-friend .panel-hint { display: block; overflow-wrap: anywhere; }
+.panel-friend .panel-meta { flex-wrap: wrap; margin-top: 8px; }
 .panel-entry { margin-top: 12px; padding: 0 16px 14px; border: 1px solid var(--p-line); border-radius: 12px; }
 .panel-entry .panel-meta { margin-top: 16px; }
 .panel-entry-add { margin-top: 12px; }

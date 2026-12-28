@@ -3,6 +3,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { deleteAction, logoutAction, saveAction } from '@/app/panel/actions';
+import type { Member } from '@/lib/members/members';
 import type {
   EntryInput,
   NoteInput,
@@ -26,6 +27,7 @@ import {
   type SaveEntry,
   type ShareOption,
 } from './forms';
+import { MemberRequests, MembersScreen, type MembersState } from './members';
 import { goTo, setUnsaved, useScreen } from './navigation';
 
 type Work = Saved<ShelfInput>;
@@ -171,7 +173,32 @@ function TextRow({ text, date, entry }: TextRowProps) {
 
 const noteText = (body: string) => body.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/[*#>]/g, '').trim() || 'Fotoğraf';
 
-function HomeScreen({ data }: { readonly data: PanelData }) {
+interface HomeScreenProps {
+  readonly data: PanelData;
+  readonly members: MembersState;
+  readonly onMembersChange: (members: readonly Member[]) => void;
+}
+
+function MembersRow({ members }: { readonly members: MembersState }) {
+  if (members.kind === 'off') return null;
+  if (members.kind === 'error') {
+    return <p className="panel-error">Arkadaş listesi şu an okunamadı. Sayfayı biraz sonra yenile.</p>;
+  }
+  const count = members.members.filter(({ status }) => status === 'approved').length;
+  return (
+    <div className="panel-row">
+      <div className="panel-row-text">
+        <b>Arkadaşların</b>
+        <span className="panel-hint">{count > 0 ? `${count} kişi özel alanını görebiliyor` : 'Henüz onayladığın biri yok'}</span>
+      </div>
+      <a className="panel-button" href={linkTo('arkadaslar')} aria-label="Arkadaşların: aç">
+        Aç
+      </a>
+    </div>
+  );
+}
+
+function HomeScreen({ data, members, onMembersChange }: HomeScreenProps) {
   const [query, setQuery] = React.useState('');
   const wanted = normalizeForMatch(query);
   const works = data.shelf.filter((work) => normalizeForMatch(work.title).includes(wanted));
@@ -188,6 +215,7 @@ function HomeScreen({ data }: { readonly data: PanelData }) {
           </button>
         </form>
       </div>
+      {members.kind === 'on' && <MemberRequests members={members.members} onChange={onMembersChange} />}
       <h1>Ne eklemek istersin?</h1>
       <nav className="panel-add" aria-label="Ekle">
         <a href={linkTo('yeni', 'film')}>Film</a>
@@ -244,6 +272,7 @@ function HomeScreen({ data }: { readonly data: PanelData }) {
       />
 
       <h2>Sitenin geneli</h2>
+      <MembersRow members={members} />
       <div className="panel-row">
         <div className="panel-row-text">
           <b>Profilin</b>
@@ -325,7 +354,13 @@ function SeriesScreen({ series }: { readonly series: Work }) {
 
 const WORK_TYPES: Record<string, ShelfInput['type']> = { film: 'Film', dizi: 'Dizi', kitap: 'Kitap' };
 
-export function PanelApp({ initialData }: { readonly initialData: PanelData }) {
+interface PanelAppProps {
+  readonly initialData: PanelData;
+  readonly initialMembers: MembersState;
+}
+
+export function PanelApp({ initialData, initialMembers }: PanelAppProps) {
+  const [members, setMembers] = React.useState(initialMembers);
   const [data, setData] = React.useState(initialData);
   const [toast, setToast] = React.useState('');
   const [screen = '', target = '', extra = ''] = useScreen();
@@ -336,6 +371,8 @@ export function PanelApp({ initialData }: { readonly initialData: PanelData }) {
     const timer = setTimeout(() => setToast(''), 6000);
     return () => clearTimeout(timer);
   }, [toast]);
+
+  const changeMembers = (list: readonly Member[]) => setMembers({ kind: 'on', members: list });
 
   const finish = (result: PanelResult, message: string, next: string): string | null => {
     if (!result.ok) return result.error;
@@ -390,6 +427,9 @@ export function PanelApp({ initialData }: { readonly initialData: PanelData }) {
         return <PostForm key={key} initial={initial} {...shared} />;
       }
     }
+    if (screen === 'arkadaslar' && members.kind === 'on') {
+      return <MembersScreen members={members.members} onChange={changeMembers} back={HOME} />;
+    }
     if (screen === 'profil') return <ProfileForm key={key} initial={data.settings} back={HOME} onSave={save} />;
     if (screen === 'ayarlar') return <SettingsForm key={key} initial={data.settings} back={HOME} onSave={save} />;
 
@@ -402,7 +442,7 @@ export function PanelApp({ initialData }: { readonly initialData: PanelData }) {
       const index = extra === 'yeni' ? null : Number(extra);
       return <EpisodeForm key={key} series={entry} index={index} back={openLink(entry)} onSave={save} />;
     }
-    return <HomeScreen data={data} />;
+    return <HomeScreen data={data} members={members} onMembersChange={changeMembers} />;
   };
 
   return (

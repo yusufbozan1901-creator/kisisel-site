@@ -19,6 +19,10 @@ const nextConfig = {
       },
     ],
   },
+  // These pages are made per visitor, and the menu on them looks for videos and posts
+  outputFileTracingIncludes: {
+    '/arkadas{,/**}': ['./yazilar/**/*', './videolar/**/*'],
+  },
   // Pages that moved; browsers keep the #anchor of old links
   redirects: async () => [
     { source: '/akis', destination: '/', permanent: true },

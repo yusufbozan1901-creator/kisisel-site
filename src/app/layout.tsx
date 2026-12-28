@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { Schibsted_Grotesk } from 'next/font/google';
-import { Analytics } from '@vercel/analytics/react';
+import { SiteAnalytics } from '@/components/common/site-analytics';
 import { SITE_CONFIG } from '@/config/site';
 import { ThemeProvider } from '@/components/common/theme-provider';
 import { Navbar } from '@/components/common/navbar';
@@ -119,7 +119,7 @@ export default async function RootLayout({
             </HideOnPanel>
           </div>
         </ThemeProvider>
-        <Analytics />
+        <SiteAnalytics />
       </body>
     </html>
   );
