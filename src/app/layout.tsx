@@ -4,6 +4,7 @@ import { SITE_CONFIG } from '@/config/site';
 import { ThemeProvider } from '@/components/common/theme-provider';
 import { Navbar } from '@/components/common/navbar';
 import { Footer } from '@/components/common/footer';
+import { HideOnPanel } from '@/components/common/hide-on-panel';
 import { InstallPrompt } from '@/components/pwa/install-prompt';
 import '@/styles/globals.css';
 
@@ -100,12 +101,16 @@ export default function RootLayout({
             >
               İçeriğe Atla
             </a>
-            <Navbar />
+            <HideOnPanel>
+              <Navbar />
+            </HideOnPanel>
             <main id="main-content" className="flex-1">
               {children}
             </main>
-            <Footer />
-            <InstallPrompt />
+            <HideOnPanel>
+              <Footer />
+              <InstallPrompt />
+            </HideOnPanel>
           </div>
         </ThemeProvider>
         <Analytics />

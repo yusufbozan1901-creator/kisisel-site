@@ -2,6 +2,10 @@
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // The panel sends resized images; Vercel accepts at most 4.5 MB per request
+  experimental: {
+    serverActions: { bodySizeLimit: '4mb' },
+  },
   images: {
     formats: ['image/avif', 'image/webp'],
     remotePatterns: [

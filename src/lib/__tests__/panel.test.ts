@@ -1,0 +1,90 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { checkPassword, createSession, getPanelConfig, isLockedOut, isValidSession, recordFailure } from '../panel/auth';
+import { serializeEntry, toShelfEntry, turkeyNow } from '../panel/content';
+import { EntryInputSchema, type ShelfInput } from '../panel/types';
+import { parseFrontmatter } from '../frontmatter';
+import { ShelfItemSchema } from '../schemas';
+
+const series: ShelfInput = {
+  kind: 'shelf',
+  file: null,
+  title: 'İyi Dizi: "Deneme"',
+  type: 'Dizi',
+  status: 'İzleniyor',
+  rating: null,
+  poster: '',
+  progress: '',
+  categories: ['Suç', 'Dram'],
+  year: '2008',
+  episodes: [
+    { season: 2, episode: 1, rating: 9.5, note: 'İkinci\n\nparagraf --- burada' },
+    { season: 1, episode: 3, rating: null, note: '' },
+  ],
+  body: 'Genel **yorum**',
+};
+
+describe('panel files', () => {
+  it('writes an entry that both the site and the panel read back', () => {
+    const text = serializeEntry({ date: '2026-12-28T20:15+03:00' }, series);
+    const { data, content } = parseFrontmatter(text);
+    const site = ShelfItemSchema.parse({ ...data, slug: 'x' });
+    expect(site.title).toBe(series.title);
+    expect(site.episodes.map((episode) => episode.season)).toEqual([1, 2]);
+
+    const back = toShelfEntry({ file: { path: 'raf/x.md', sha: 'a' }, data, body: content.trim() });
+    expect(back.date).toBe('2026-12-28T17:15:00.000Z');
+    expect(back.episodes[1]).toEqual(series.episodes[0]);
+    expect(back.categories).toEqual(series.categories);
+    expect(back.body).toBe(series.body);
+  });
+
+  it('keeps keys it does not know and removes emptied ones', () => {
+    const { data } = parseFrontmatter(serializeEntry({ custom: 'x', year: '1999', rating: 5 }, { ...series, year: '' }));
+    expect(data.custom).toBe('x');
+    expect(data).not.toHaveProperty('year');
+    expect(data).not.toHaveProperty('rating');
+  });
+
+  it('dates new entries in Turkey time', () => {
+    expect(turkeyNow(new Date('2026-12-28T22:30:00Z'))).toBe('2026-12-29T01:30+03:00');
+  });
+
+  it('refuses files outside the content folders', () => {
+    const file = { path: 'raf/../src/app/page.md', sha: 'a'.repeat(40) };
+    expect(EntryInputSchema.safeParse({ ...series, file }).success).toBe(false);
+    expect(EntryInputSchema.safeParse({ ...series, file: { ...file, path: 'raf/x.md' } }).success).toBe(true);
+  });
+});
+
+describe('panel sign-in', () => {
+  beforeEach(() => {
+    vi.stubEnv('PANEL_PASSWORD', 'uzun-bir-test-sifresi');
+    vi.stubEnv('PANEL_GITHUB_TOKEN', 'token');
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('accepts only the right password and stays closed with a short one', () => {
+    expect(checkPassword('uzun-bir-test-sifresi')).toBe(true);
+    expect(checkPassword('')).toBe(false);
+    vi.stubEnv('PANEL_PASSWORD', 'kisa');
+    expect(getPanelConfig()).toBeNull();
+    expect(checkPassword('kisa')).toBe(false);
+  });
+
+  it('rejects forged, expired and old-password sessions', () => {
+    const session = createSession();
+    expect(isValidSession(session)).toBe(true);
+    expect(isValidSession(undefined)).toBe(false);
+    expect(isValidSession(session.replace(/^\d/, '9'))).toBe(false);
+    expect(isValidSession(session, Date.now() + 31 * 24 * 60 * 60 * 1000)).toBe(false);
+    vi.stubEnv('PANEL_PASSWORD', 'baska-bir-test-sifresi');
+    expect(isValidSession(session)).toBe(false);
+  });
+
+  it('locks out after repeated wrong passwords, for a while', () => {
+    for (let index = 0; index < 8; index += 1) recordFailure('1.2.3.4', 1000);
+    expect(isLockedOut('1.2.3.4', 2000)).toBe(true);
+    expect(isLockedOut('5.6.7.8', 2000)).toBe(false);
+    expect(isLockedOut('1.2.3.4', 1000 + 16 * 60 * 1000)).toBe(false);
+  });
+});

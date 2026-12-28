@@ -1,0 +1,334 @@
+'use client';
+
+import * as React from 'react';
+import Link from 'next/link';
+import { deleteAction, logoutAction, saveAction } from '@/app/panel/actions';
+import type {
+  EntryInput,
+  NoteInput,
+  PanelData,
+  PanelResult,
+  PostInput,
+  Saved,
+  ShelfInput,
+  VideoInput,
+} from '@/lib/panel/types';
+import { normalizeForMatch } from '@/lib/utils';
+import { TextField, Thumb } from './fields';
+import {
+  EpisodeForm,
+  NoteForm,
+  PostForm,
+  SettingsForm,
+  ShelfForm,
+  VideoForm,
+  type SaveEntry,
+} from './forms';
+import { goTo, setUnsaved, useScreen } from './navigation';
+
+type Work = Saved<ShelfInput>;
+type AnyEntry = Work | Saved<NoteInput> | Saved<VideoInput> | Saved<PostInput>;
+
+const HOME = '#/';
+const linkTo = (...parts: string[]) => `#/${parts.map(encodeURIComponent).join('/')}`;
+const openLink = (entry: AnyEntry) => linkTo('ac', entry.file.path);
+const editLink = (entry: AnyEntry) => linkTo('duzenle', entry.file.path);
+
+const isActive = (work: Work) => work.status === 'İzleniyor' || work.status === 'Okunuyor';
+const formatRating = (value: number) => (value === 10 ? '10' : value.toFixed(1));
+
+function formatDay(date: string): string {
+  if (!date) return '';
+  return new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', timeZone: 'Europe/Istanbul' }).format(
+    new Date(date)
+  );
+}
+
+function emptyWork(type: ShelfInput['type']): ShelfInput {
+  return {
+    kind: 'shelf',
+    file: null,
+    title: '',
+    type,
+    status: type === 'Film' ? 'Tamamlandı' : type === 'Dizi' ? 'İzleniyor' : 'Okunuyor',
+    rating: null,
+    poster: '',
+    progress: '',
+    categories: [],
+    year: '',
+    episodes: [],
+    body: '',
+  };
+}
+
+/** Shows the first few rows and the rest on request. */
+function Rows<T extends AnyEntry>({
+  title,
+  entries,
+  limit = 4,
+  render,
+}: {
+  readonly title: string;
+  readonly entries: readonly T[];
+  readonly limit?: number;
+  readonly render: (entry: T) => React.ReactNode;
+}) {
+  const [showAll, setShowAll] = React.useState(false);
+  if (entries.length === 0) return null;
+  const visible = showAll ? entries : entries.slice(0, limit);
+  return (
+    <section>
+      <h2>{title}</h2>
+      {visible.map((entry) => (
+        <div key={entry.file.path} className="panel-row">
+          {render(entry)}
+        </div>
+      ))}
+      {visible.length < entries.length && (
+        <button type="button" className="panel-link" onClick={() => setShowAll(true)}>
+          Hepsini göster ({entries.length})
+        </button>
+      )}
+    </section>
+  );
+}
+
+function WorkRow({ work }: { readonly work: Work }) {
+  const details = [
+    work.type,
+    work.rating !== null && `${formatRating(work.rating)} puan`,
+    work.episodes.length > 0 ? `${work.episodes.length} bölüm notu` : isActive(work) && work.progress,
+  ];
+  return (
+    <>
+      <Thumb src={work.poster} name={work.title} />
+      <div className="panel-row-text">
+        <b>{work.title}</b>
+        <span className="panel-hint">{details.filter(Boolean).join(' · ')}</span>
+      </div>
+      <a className="panel-button" href={openLink(work)} aria-label={`${work.title}: aç`}>
+        {work.type === 'Dizi' ? 'Bölümler' : 'Aç'}
+      </a>
+    </>
+  );
+}
+
+function TextRow({ text, date, href }: { readonly text: string; readonly date: string; readonly href: string }) {
+  return (
+    <>
+      <div className="panel-row-text">
+        <span className="panel-clamp">{text}</span>
+        <span className="panel-hint">{formatDay(date)}</span>
+      </div>
+      <a className="panel-button" href={href} aria-label={`Aç: ${text.slice(0, 60)}`}>
+        Aç
+      </a>
+    </>
+  );
+}
+
+const noteText = (body: string) => body.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/[*#>]/g, '').trim() || 'Fotoğraf';
+
+function HomeScreen({ data }: { readonly data: PanelData }) {
+  const [query, setQuery] = React.useState('');
+  const wanted = normalizeForMatch(query);
+  const works = data.shelf.filter((work) => normalizeForMatch(work.title).includes(wanted));
+
+  return (
+    <>
+      <div className="panel-top">
+        <Link href="/" className="panel-link">
+          Siteye git
+        </Link>
+        <form action={logoutAction}>
+          <button type="submit" className="panel-link">
+            Çıkış yap
+          </button>
+        </form>
+      </div>
+      <h1>Ne eklemek istersin?</h1>
+      <nav className="panel-add" aria-label="Ekle">
+        <a href={linkTo('yeni', 'film')}>Film</a>
+        <a href={linkTo('yeni', 'dizi')}>Dizi</a>
+        <a href={linkTo('yeni', 'kitap')}>Kitap</a>
+        <a href={linkTo('yeni', 'not')}>Kısa not</a>
+        <a href={linkTo('yeni', 'video')}>Video</a>
+        <a href={linkTo('yeni', 'yazi')}>Uzun yazı</a>
+      </nav>
+
+      {data.shelf.length > 8 && <TextField label="Rafında ara" value={query} onChange={setQuery} />}
+      <Rows
+        title="Devam ettiklerin"
+        entries={works.filter(isActive)}
+        limit={8}
+        render={(work) => <WorkRow work={work} />}
+      />
+      <Rows
+        title="Bitirdiklerin"
+        entries={works.filter((work) => !isActive(work))}
+        render={(work) => <WorkRow work={work} />}
+      />
+      {wanted && works.length === 0 && <p className="panel-hint">Rafında böyle bir şey yok.</p>}
+      <Rows
+        title="Notların"
+        entries={data.notes}
+        limit={3}
+        render={(note) => <TextRow text={noteText(note.body)} date={note.date} href={openLink(note)} />}
+      />
+      <Rows
+        title="Videoların"
+        entries={data.videos}
+        limit={3}
+        render={(video) => <TextRow text={video.title} date={video.date} href={openLink(video)} />}
+      />
+      <Rows
+        title="Uzun yazıların"
+        entries={data.posts}
+        limit={3}
+        render={(post) => <TextRow text={post.title} date={post.date} href={openLink(post)} />}
+      />
+
+      <h2>Sitenin geneli</h2>
+      <div className="panel-row">
+        <div className="panel-row-text">
+          <b>Ana sayfa ve profil</b>
+          <span className="panel-hint">Şu sıralar, hakkında yazısı, sosyal medya</span>
+        </div>
+        <a className="panel-button" href={linkTo('ayarlar')} aria-label="Ana sayfa ve profil: düzenle">
+          Düzenle
+        </a>
+      </div>
+    </>
+  );
+}
+
+function SeriesScreen({ series }: { readonly series: Work }) {
+  const episodes = series.episodes
+    .map((episode, index) => ({ ...episode, index }))
+    .sort((a, b) => b.season - a.season || b.episode - a.episode);
+  return (
+    <>
+      <a href={HOME} className="panel-link">
+        ← Geri
+      </a>
+      <h1>{series.title}</h1>
+      <a href={linkTo('bolum', series.file.path, 'yeni')} className="panel-primary" style={{ marginTop: 0 }}>
+        Bölüm notu ekle
+      </a>
+      <h2>Bölüm notların</h2>
+      {episodes.length === 0 && <p className="panel-hint">Henüz bölüm notu yok. İlkini yukarıdan ekle.</p>}
+      {episodes.map((episode) => (
+        <div key={episode.index} className="panel-row">
+          <div className="panel-row-text">
+            <b>
+              {episode.season}. sezon {episode.episode}. bölüm
+            </b>
+            <span className="panel-hint panel-clamp">
+              {[episode.rating !== null && `${formatRating(episode.rating)} puan`, episode.note]
+                .filter(Boolean)
+                .join(' · ')}
+            </span>
+          </div>
+          <a
+            className="panel-button"
+            href={linkTo('bolum', series.file.path, String(episode.index))}
+            aria-label={`${episode.season}. sezon ${episode.episode}. bölüm: aç`}
+          >
+            Aç
+          </a>
+        </div>
+      ))}
+      <h2>Dizinin geneli</h2>
+      <div className="panel-row">
+        <div className="panel-row-text">
+          <b>{series.status}</b>
+          <span className="panel-hint">Ad, durum, puan, afiş ve genel yorumun</span>
+        </div>
+        <a className="panel-button" href={editLink(series)} aria-label="Dizinin geneli: düzenle">
+          Düzenle
+        </a>
+      </div>
+    </>
+  );
+}
+
+const WORK_TYPES: Record<string, ShelfInput['type']> = { film: 'Film', dizi: 'Dizi', kitap: 'Kitap' };
+
+export function PanelApp({ initialData }: { readonly initialData: PanelData }) {
+  const [data, setData] = React.useState(initialData);
+  const [toast, setToast] = React.useState('');
+  const [screen = '', target = '', extra = ''] = useScreen();
+  const key = [screen, target, extra].join('/');
+
+  React.useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(''), 6000);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
+  const finish = (result: PanelResult, message: string, next: string): string | null => {
+    if (!result.ok) return result.error;
+    setUnsaved(false);
+    setData(result.data);
+    setToast(message);
+    goTo(next);
+    return null;
+  };
+
+  const save: SaveEntry = async (input: EntryInput, images, next) =>
+    finish(await saveAction(input, images), 'Kaydedildi. Birkaç dakika içinde sitende görünür.', next);
+
+  const removeEntry = (entry: AnyEntry) => async () =>
+    finish(await deleteAction(entry.file), 'Silindi. Birkaç dakika içinde sitenden kalkar.', HOME);
+
+  const editForm = (entry: AnyEntry) => {
+    const shared = { onSave: save, onDelete: removeEntry(entry) };
+    switch (entry.kind) {
+      case 'shelf':
+        return <ShelfForm key={key} initial={entry} back={entry.type === 'Dizi' ? openLink(entry) : HOME} {...shared} />;
+      case 'note':
+        return <NoteForm key={key} initial={entry} back={HOME} {...shared} />;
+      case 'video':
+        return <VideoForm key={key} initial={entry} back={HOME} {...shared} />;
+      case 'post':
+        return <PostForm key={key} initial={entry} back={HOME} {...shared} />;
+    }
+  };
+
+  const content = () => {
+    if (screen === 'yeni') {
+      const shared = { back: HOME, onSave: save };
+      const type = WORK_TYPES[target];
+      if (type) return <ShelfForm key={key} initial={emptyWork(type)} {...shared} />;
+      if (target === 'not') {
+        return <NoteForm key={key} initial={{ kind: 'note', file: null, body: '', image: '' }} {...shared} />;
+      }
+      if (target === 'video') {
+        return <VideoForm key={key} initial={{ kind: 'video', file: null, title: '', link: '', body: '' }} {...shared} />;
+      }
+      if (target === 'yazi') {
+        const initial: PostInput = { kind: 'post', file: null, title: '', summary: '', image: '', body: '' };
+        return <PostForm key={key} initial={initial} {...shared} />;
+      }
+    }
+    if (screen === 'ayarlar') return <SettingsForm key={key} initial={data.settings} back={HOME} onSave={save} />;
+
+    const entry = [...data.shelf, ...data.notes, ...data.videos, ...data.posts].find(({ file }) => file.path === target);
+    if (entry && screen === 'duzenle') return editForm(entry);
+    if (entry && screen === 'ac') {
+      return entry.kind === 'shelf' && entry.type === 'Dizi' ? <SeriesScreen series={entry} /> : editForm(entry);
+    }
+    if (entry?.kind === 'shelf' && screen === 'bolum') {
+      const index = extra === 'yeni' ? null : Number(extra);
+      return <EpisodeForm key={key} series={entry} index={index} back={openLink(entry)} onSave={save} />;
+    }
+    return <HomeScreen data={data} />;
+  };
+
+  return (
+    <div className="panel">
+      <div className="panel-main">{content()}</div>
+      <div role="status">{toast && <div className="panel-toast">{toast}</div>}</div>
+    </div>
+  );
+}

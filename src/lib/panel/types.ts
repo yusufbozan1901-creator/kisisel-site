@@ -1,0 +1,124 @@
+import { z } from 'zod';
+
+export const SHELF_TYPES = ['Film', 'Dizi', 'Kitap'] as const;
+export const SHELF_STATUSES = ['İzleniyor', 'Okunuyor', 'Tamamlandı', 'Başyapıt'] as const;
+export const FOCUS_STATUSES = ['Çalışıyorum', 'Ara verildi'] as const;
+export const SOCIAL_PLATFORMS = ['instagram', 'twitter', 'youtube', 'facebook', 'github', 'linkedin'] as const;
+export const SHELF_CATEGORIES = [
+  'Aksiyon', 'Animasyon', 'Belgesel', 'Bilim Kurgu', 'Biyografi', 'Dram', 'Fantastik', 'Felsefe', 'Gerilim',
+  'Klasik', 'Komedi', 'Korku', 'Macera', 'Psikoloji', 'Romantik', 'Suç', 'Tarih',
+] as const;
+
+/** Text that stands for an image which is uploaded together with the form, e.g. "panel-gorsel:a1". */
+export const PENDING_PREFIX = 'panel-gorsel:';
+
+const text = z.string().max(100_000);
+const line = z.string().trim().max(500);
+const rating = z.number().min(0).max(10).nullable();
+const sha = z.string().regex(/^[0-9a-f]{40}$/);
+
+/** Where an existing entry lives, and the version the form was opened with. */
+const existingFile = (folder: string) =>
+  z.object({ path: z.string().regex(new RegExp(`^${folder}/[^/\\\\]+\\.md$`)), sha }).nullable();
+
+export const EpisodeInputSchema = z.object({
+  season: z.number().int().min(0).max(999),
+  episode: z.number().int().min(0).max(9999),
+  rating,
+  note: text,
+});
+
+export const ShelfInputSchema = z.object({
+  kind: z.literal('shelf'),
+  file: existingFile('raf'),
+  title: line.min(1),
+  type: z.enum(SHELF_TYPES),
+  status: z.enum(SHELF_STATUSES),
+  rating,
+  poster: line,
+  progress: line,
+  categories: z.array(line).max(30),
+  year: line,
+  episodes: z.array(EpisodeInputSchema).max(2000),
+  body: text,
+});
+
+export const NoteInputSchema = z.object({
+  kind: z.literal('note'),
+  file: existingFile('akis'),
+  body: text,
+  image: line,
+});
+
+export const VideoInputSchema = z.object({
+  kind: z.literal('video'),
+  file: existingFile('videolar'),
+  title: line.min(1),
+  link: line.min(1),
+  body: text,
+});
+
+export const PostInputSchema = z.object({
+  kind: z.literal('post'),
+  file: existingFile('yazilar'),
+  title: line.min(1),
+  summary: z.string().trim().max(2000),
+  image: line,
+  body: text,
+});
+
+export const SettingsInputSchema = z.object({
+  kind: z.literal('settings'),
+  nowSha: sha,
+  profileSha: sha,
+  heroTitle: line,
+  heroDescription: z.string().trim().max(2000),
+  focusTitle: line,
+  focusDescription: z.string().trim().max(2000),
+  focusStatus: line,
+  quote: z.string().trim().max(2000),
+  quoteBy: line,
+  bio: text,
+  avatar: line,
+  location: line,
+  social: z.record(z.enum(SOCIAL_PLATFORMS), line),
+});
+
+export const EntryInputSchema = z.discriminatedUnion('kind', [
+  ShelfInputSchema,
+  NoteInputSchema,
+  VideoInputSchema,
+  PostInputSchema,
+  SettingsInputSchema,
+]);
+
+export const ImageUploadSchema = z.object({
+  key: z.string().regex(/^[a-z0-9]{1,20}$/),
+  /** Base64 JPEG, already resized in the browser */
+  data: z.string().max(4_000_000),
+});
+
+export type EpisodeInput = z.infer<typeof EpisodeInputSchema>;
+export type ShelfInput = z.infer<typeof ShelfInputSchema>;
+export type NoteInput = z.infer<typeof NoteInputSchema>;
+export type VideoInput = z.infer<typeof VideoInputSchema>;
+export type PostInput = z.infer<typeof PostInputSchema>;
+export type SettingsInput = z.infer<typeof SettingsInputSchema>;
+export type EntryInput = z.infer<typeof EntryInputSchema>;
+export type ImageUpload = z.infer<typeof ImageUploadSchema>;
+
+/** An entry as listed in the panel: ready to be edited and sent back. */
+export type Saved<T extends { file: unknown }> = Omit<T, 'file'> & {
+  readonly file: NonNullable<T['file']>;
+  readonly date: string;
+};
+
+export interface PanelData {
+  readonly shelf: readonly Saved<ShelfInput>[];
+  readonly notes: readonly Saved<NoteInput>[];
+  readonly videos: readonly Saved<VideoInput>[];
+  readonly posts: readonly Saved<PostInput>[];
+  readonly settings: SettingsInput;
+}
+
+export type PanelResult = { readonly ok: true; readonly data: PanelData } | { readonly ok: false; readonly error: string };
