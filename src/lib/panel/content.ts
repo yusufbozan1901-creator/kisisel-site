@@ -1,14 +1,28 @@
+import { randomUUID } from 'crypto';
 import matter from 'gray-matter';
+import {
+  deletePrivateEntry,
+  listPrivateEntries,
+  listPrivateImages,
+  privateImageUrl,
+  readPrivateEntry,
+  versionOf,
+  writePrivateEntry,
+  type PrivateImage,
+} from '../friends/store';
 import { parseFrontmatter } from '../frontmatter';
+import { isMembersEnabled } from '../members/db';
 import { turkishSlugify } from '../posts';
 import { normalizeForMatch } from '../utils';
 import { PanelError, commitChanges, getSnapshot, readBlob, type FileChange, type Snapshot } from './github';
 import {
   EpisodeInputSchema,
   PENDING_PREFIX,
+  PRIVATE_PREFIX,
   SHELF_STATUSES,
   SHELF_TYPES,
   SOCIAL_PLATFORMS,
+  isPrivatePath,
   type EntryInput,
   type ImageUpload,
   type NoteInput,
@@ -24,6 +38,8 @@ import {
 const NOW_PATH = 'src/content/now.json';
 const PROFILE_PATH = 'src/content/profil.json';
 const IMAGE_FOLDER = 'public/gorseller';
+const CHANGED_ELSEWHERE =
+  'Bu kayıt başka bir yerden değiştirilmiş. Yazdığını kopyala, sayfayı yenile ve tekrar dene.';
 
 type Data = Record<string, unknown>;
 
@@ -79,6 +95,8 @@ async function readFolder(snapshot: Snapshot, folder: string): Promise<RawFile[]
   );
 }
 
+const audienceOf = ({ path }: RawFile['file']) => (isPrivatePath(path) ? 'friends' : 'everyone');
+
 function newestFirst<T extends { date: string; file: { path: string } }>(entries: T[]): T[] {
   return entries.sort((a, b) => b.date.localeCompare(a.date) || b.file.path.localeCompare(a.file.path));
 }
@@ -89,6 +107,7 @@ export function toShelfEntry({ file, data, body }: RawFile): Saved<ShelfInput> {
   return {
     kind: 'shelf',
     file,
+    audience: audienceOf(file),
     date: toIsoDate(data.date),
     title: str(data.title),
     type: pick(SHELF_TYPES, data.type, 'Film'),
@@ -120,6 +139,7 @@ function toNoteEntry({ file, data, body }: RawFile): Saved<NoteInput> {
   return {
     kind: 'note',
     file,
+    audience: audienceOf(file),
     date: toIsoDate(data.date),
     body,
     image: str(data.image),
@@ -128,13 +148,14 @@ function toNoteEntry({ file, data, body }: RawFile): Saved<NoteInput> {
 }
 
 function toVideoEntry({ file, data, body }: RawFile): Saved<VideoInput> {
-  return { kind: 'video', file, date: toIsoDate(data.date), title: str(data.title), link: str(data.youtubeId), body };
+  return { kind: 'video', file, audience: audienceOf(file), date: toIsoDate(data.date), title: str(data.title), link: str(data.youtubeId), body };
 }
 
 function toPostEntry({ file, data, body }: RawFile): Saved<PostInput> {
   return {
     kind: 'post',
     file,
+    audience: audienceOf(file),
     date: toIsoDate(data.date),
     title: str(data.title),
     summary: str(data.summary),
@@ -196,19 +217,35 @@ async function readSettings(snapshot: Snapshot): Promise<SettingsInput> {
   };
 }
 
+/** Entries for friends. The panel must open without the database too. */
+async function readPrivate(): Promise<RawFile[]> {
+  if (!isMembersEnabled()) return [];
+  try {
+    return (await listPrivateEntries()).map(({ path, content: text }) => {
+      const { data, content } = parseFrontmatter(text);
+      return { file: { path, sha: versionOf(text) }, data, body: content.trim() };
+    });
+  } catch (error) {
+    console.error('Panel private entries:', error);
+    return [];
+  }
+}
+
 async function toPanelData(snapshot: Snapshot): Promise<PanelData> {
-  const [shelf, notes, videos, posts, settings] = await Promise.all([
+  const [ownRaf, ownAkis, ownVideolar, ownYazilar, settings, secret] = await Promise.all([
     readFolder(snapshot, 'raf'),
     readFolder(snapshot, 'akis'),
     readFolder(snapshot, 'videolar'),
     readFolder(snapshot, 'yazilar'),
     readSettings(snapshot),
+    readPrivate(),
   ]);
+  const secretIn = (folder: string) => secret.filter(({ file }) => file.path.startsWith(`${PRIVATE_PREFIX}${folder}/`));
   return {
-    shelf: newestFirst(shelf.map(toShelfEntry)),
-    notes: newestFirst(notes.map(toNoteEntry)),
-    videos: newestFirst(videos.map(toVideoEntry)),
-    posts: newestFirst(posts.map(toPostEntry)),
+    shelf: newestFirst([...ownRaf, ...secretIn('raf')].map(toShelfEntry)),
+    notes: newestFirst([...ownAkis, ...secretIn('akis')].map(toNoteEntry)),
+    videos: newestFirst([...ownVideolar, ...secretIn('videolar')].map(toVideoEntry)),
+    posts: newestFirst([...ownYazilar, ...secretIn('yazilar')].map(toPostEntry)),
     settings,
   };
 }
@@ -299,8 +336,16 @@ function freePath(snapshot: Snapshot, folder: string, name: string, extension: s
 
 function assertUnchanged(snapshot: Snapshot, path: string, sha: string): void {
   if (snapshot.files.get(path) !== sha) {
-    throw new PanelError('Bu kayıt başka bir yerden değiştirilmiş. Yazdığını kopyala, sayfayı yenile ve tekrar dene.');
+    throw new PanelError(CHANGED_ELSEWHERE);
   }
+}
+
+function decodeJpeg(data: string): Buffer {
+  const content = Buffer.from(data, 'base64');
+  if (content[0] !== 0xff || content[1] !== 0xd8 || content[2] !== 0xff) {
+    throw new PanelError('Görsel okunamadı. Başka bir görsel dene.');
+  }
+  return content;
 }
 
 /** Turns pending image references into real image paths and returns the files to add. */
@@ -315,10 +360,7 @@ function placeImages(
 
   for (const { key, data } of images) {
     if (!json.includes(`${PENDING_PREFIX}${key}`)) continue;
-    const content = Buffer.from(data, 'base64');
-    if (content[0] !== 0xff || content[1] !== 0xd8 || content[2] !== 0xff) {
-      throw new PanelError('Görsel okunamadı. Başka bir görsel dene.');
-    }
+    const content = decodeJpeg(data);
     const path = freePath(snapshot, IMAGE_FOLDER, `${name}-${key}`, 'jpg');
     changes.push({ path, content });
     json = json.replaceAll(`${PENDING_PREFIX}${key}`, path.replace(/^public/, ''));
@@ -360,8 +402,87 @@ async function settingsChanges(snapshot: Snapshot, input: SettingsInput): Promis
   ];
 }
 
+function assertNotEmpty({ body, image, quote }: NoteInput): void {
+  if (!body.trim() && !image && !quote.ref && !quote.text) throw new PanelError('Önce notunu yaz.');
+}
+
+type ContentInput = Exclude<EntryInput, SettingsInput>;
+
+const FOLDERS = { shelf: 'raf', note: 'akis', video: 'videolar', post: 'yazilar' } as const;
+
+const withDates = (input: ContentInput, previous: Data | null, now: string) =>
+  input.kind === 'shelf' ? stampDates(input, previous, now) : input;
+
+/** Saves for friends: only to the database, nothing goes to GitHub. */
+async function savePrivate(rawInput: ContentInput, uploads: readonly ImageUpload[], now: string): Promise<void> {
+  let json = JSON.stringify(rawInput);
+  const images: PrivateImage[] = [];
+  for (const { key, data } of uploads) {
+    if (!json.includes(`${PENDING_PREFIX}${key}`)) continue;
+    const image = { id: randomUUID(), data: decodeJpeg(data) };
+    images.push(image);
+    json = json.replaceAll(`${PENDING_PREFIX}${key}`, privateImageUrl(image.id));
+  }
+  if (json.includes(PENDING_PREFIX)) throw new PanelError('Görsel yüklenemedi. Görseli yeniden seç.');
+  const input = JSON.parse(json) as ContentInput;
+
+  const isSaved = await writePrivateEntry(
+    input.file ?? { path: `${PRIVATE_PREFIX}${FOLDERS[input.kind]}/${randomUUID()}.md`, sha: null },
+    (current) => {
+      const previous = current === null ? null : parseFrontmatter(current).data;
+      return serializeEntry(previous ?? { date: now }, withDates(input, previous, now));
+    },
+    images
+  );
+  if (!isSaved) throw new PanelError(CHANGED_ELSEWHERE);
+}
+
+/** Opens an entry that was for friends to everyone: it moves to GitHub with its pictures and keeps its date. */
+async function publishPrivate(snapshot: Snapshot, rawInput: ContentInput, uploads: readonly ImageUpload[], now: string): Promise<PanelData> {
+  const file = rawInput.file!;
+  const current = await readPrivateEntry(file.path);
+  if (current === null || versionOf(current) !== file.sha) throw new PanelError(CHANGED_ELSEWHERE);
+
+  const placed = placeImages(snapshot, rawInput, uploads);
+  const changes = [...placed.changes];
+  let json = JSON.stringify(placed.input);
+  for (const { id, data } of await listPrivateImages(file.path)) {
+    if (!json.includes(privateImageUrl(id))) continue;
+    // A new name, so the private address tells nothing about the public one
+    const path = freePath(snapshot, IMAGE_FOLDER, `gorsel-${randomUUID().slice(0, 8)}`, 'jpg');
+    changes.push({ path, content: data });
+    json = json.replaceAll(privateImageUrl(id), path.replace(/^public/, ''));
+  }
+  const input = JSON.parse(json) as ContentInput;
+  const { data } = parseFrontmatter(current);
+
+  const name = input.kind === 'note' ? now.slice(0, 16).replace(/[T:]/g, '-') : turkishSlugify(input.title);
+  changes.push({
+    path: freePath(snapshot, FOLDERS[input.kind], name, 'md'),
+    content: serializeEntry(data, withDates(input, data, now)),
+  });
+  const next = await commitChanges(snapshot, changes, `Panel: ${input.kind === 'note' ? 'not' : input.title} eklendi`);
+  await deletePrivateEntry(file.path).catch((error) => {
+    console.error('Panel private entries:', error);
+    throw new PanelError('Herkese açıldı, ama arkadaşlarına özel kopyası silinemedi. Sayfayı yenileyip o kopyayı sil.');
+  });
+  return toPanelData(next);
+}
+
 export async function saveEntry(rawInput: EntryInput, images: readonly ImageUpload[]): Promise<PanelData> {
   const snapshot = await getSnapshot();
+  if (rawInput.kind !== 'settings') {
+    const now = turkeyNow();
+    const isPrivate = rawInput.file !== null && isPrivatePath(rawInput.file.path);
+    if (rawInput.kind === 'note') assertNotEmpty(rawInput);
+    if (rawInput.audience === 'friends') {
+      if (!isMembersEnabled()) throw new PanelError('Arkadaş alanı bağlı değil.');
+      if (rawInput.file && !isPrivate) throw new PanelError('Herkese açık bir paylaşım sonradan gizlenemez. Silip yeniden paylaş.');
+      await savePrivate(rawInput, images, now);
+      return toPanelData(snapshot);
+    }
+    if (isPrivate) return publishPrivate(snapshot, rawInput, images, now);
+  }
   const { input, changes } = placeImages(snapshot, rawInput, images);
 
   if (input.kind === 'settings') {
@@ -369,26 +490,27 @@ export async function saveEntry(rawInput: EntryInput, images: readonly ImageUplo
     return toPanelData(await commitChanges(snapshot, changes, 'Panel: site ayarları güncellendi'));
   }
 
-  if (input.kind === 'note' && !input.body.trim() && !input.image && !input.quote.ref && !input.quote.text) throw new PanelError('Önce notunu yaz.');
-
   const now = turkeyNow();
   const label = input.kind === 'note' ? 'not' : input.title;
   if (input.file) {
     assertUnchanged(snapshot, input.file.path, input.file.sha);
     const { data } = parseFrontmatter(await readBlob(input.file.sha));
-    changes.push({ path: input.file.path, content: serializeEntry(data, input.kind === 'shelf' ? stampDates(input, data, now) : input) });
+    changes.push({ path: input.file.path, content: serializeEntry(data, withDates(input, data, now)) });
     return toPanelData(await commitChanges(snapshot, changes, `Panel: ${label} güncellendi`));
   }
 
-  const folder = { shelf: 'raf', note: 'akis', video: 'videolar', post: 'yazilar' }[input.kind];
   const name = input.kind === 'note' ? now.slice(0, 16).replace(/[T:]/g, '-') : turkishSlugify(input.title);
-  const path = freePath(snapshot, folder, name, 'md');
-  changes.push({ path, content: serializeEntry({ date: now }, input.kind === 'shelf' ? stampDates(input, null, now) : input) });
+  const path = freePath(snapshot, FOLDERS[input.kind], name, 'md');
+  changes.push({ path, content: serializeEntry({ date: now }, withDates(input, null, now)) });
   return toPanelData(await commitChanges(snapshot, changes, `Panel: ${label} eklendi`));
 }
 
 export async function deleteEntry(file: { path: string; sha: string }): Promise<PanelData> {
   const snapshot = await getSnapshot();
+  if (isPrivatePath(file.path)) {
+    await deletePrivateEntry(file.path);
+    return toPanelData(snapshot);
+  }
   assertUnchanged(snapshot, file.path, file.sha);
   return toPanelData(await commitChanges(snapshot, [{ path: file.path, content: null }], `Panel: ${file.path} silindi`));
 }

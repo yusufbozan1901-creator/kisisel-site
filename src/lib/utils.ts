@@ -4,6 +4,9 @@ import { twMerge } from 'tailwind-merge';
 /**
  * Combines Tailwind CSS classes and clsx conditionals cleanly.
  */
+/** Pictures from other sites, and friends' pictures: the optimizer cannot sign in to read those. */
+export const isUnoptimized = (src: string) => src.startsWith('http') || src.startsWith('/arkadas/');
+
 export function cn(...inputs: ClassValue[]): string {
   return twMerge(clsx(inputs));
 }

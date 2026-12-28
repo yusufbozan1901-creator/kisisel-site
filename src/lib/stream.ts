@@ -1,9 +1,9 @@
 import { marked } from 'marked';
-import { getAllPosts, turkishSlugify } from './posts';
+import { getAllPosts, turkishSlugify, type Post } from './posts';
 import { describeItem, getAllShelfItems, isInProgress } from './shelf';
-import { formatThoughtDate, getAllThoughts } from './thoughts';
+import { formatThoughtDate, getAllThoughts, type Thought } from './thoughts';
 import { getAllVideos } from './videos';
-import type { Episode, ShelfItem } from './schemas';
+import type { Episode, ShelfItem, VideoItem } from './schemas';
 
 export type StreamKind = 'note' | 'movie' | 'series' | 'book' | 'video' | 'post';
 
@@ -119,13 +119,22 @@ function toQuoteView(entry: StreamEntry, isInStream: boolean): QuoteView {
   };
 }
 
-/** Everything shared on the site, newest first. */
-export async function getStream(): Promise<StreamEntry[]> {
-  const [thoughts, shelf, videos] = await Promise.all([getAllThoughts(), getAllShelfItems(), getAllVideos()]);
+export interface Sources {
+  readonly thoughts: readonly Thought[];
+  readonly shelf: readonly ShelfItem[];
+  readonly videos: readonly VideoItem[];
+  readonly posts: readonly Post[];
+}
 
-  // `hidden` entries stay off the stream but can still be quoted
-  const all: { entry: StreamEntry; hidden: boolean }[] = [];
-  const add = (entry: StreamEntry, hidden = false) => all.push({ entry, hidden: hidden || !entry.date });
+/** `hidden` entries stay off the stream but can still be quoted */
+export interface Share {
+  readonly entry: StreamEntry;
+  readonly hidden: boolean;
+}
+
+export function toShares({ thoughts, shelf, videos, posts }: Sources): Share[] {
+  const shares: Share[] = [];
+  const add = (entry: StreamEntry, hidden = false) => shares.push({ entry, hidden: hidden || !entry.date });
 
   for (const item of shelf) {
     add(workEntry(item), !item.feed);
@@ -147,7 +156,7 @@ export async function getStream(): Promise<StreamEntry[]> {
       youtubeId: video.youtubeId,
     });
   }
-  for (const post of getAllPosts()) {
+  for (const post of posts) {
     add({
       ...EMPTY,
       id: `yazi-${post.slug}`,
@@ -180,7 +189,16 @@ export async function getStream(): Promise<StreamEntry[]> {
     });
   }
 
-  const byRef = new Map(all.map((share) => [share.entry.ref, share]));
+  return shares;
+}
+
+/** The visible shares, newest first, each note with what it quotes from `quotable`. */
+export async function toStream(
+  shares: readonly Share[],
+  thoughts: readonly Thought[],
+  quotable: readonly Share[]
+): Promise<StreamEntry[]> {
+  const byRef = new Map(quotable.map((share) => [share.entry.ref, share]));
   const quotes = new Map<string, QuoteView>();
   for (const { slug, quote } of thoughts) {
     if (!quote) continue;
@@ -198,8 +216,20 @@ export async function getStream(): Promise<StreamEntry[]> {
     }
   }
 
-  return all
+  return shares
     .filter(({ hidden }) => !hidden)
     .map(({ entry }) => ({ ...entry, quote: quotes.get(entry.ref) }))
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+}
+
+/** Everything shared with everyone. */
+export async function getPublicSources(): Promise<Sources> {
+  const [thoughts, shelf, videos] = await Promise.all([getAllThoughts(), getAllShelfItems(), getAllVideos()]);
+  return { thoughts, shelf, videos, posts: getAllPosts() };
+}
+
+export async function getStream(): Promise<StreamEntry[]> {
+  const sources = await getPublicSources();
+  const shares = toShares(sources);
+  return toStream(shares, sources.thoughts, shares);
 }

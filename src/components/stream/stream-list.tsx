@@ -17,7 +17,12 @@ const FILTERS: readonly { readonly value: StreamKind | 'all'; readonly title: st
   { value: 'post', title: 'Yazılar' },
 ];
 
-export function StreamList({ entries }: { readonly entries: readonly StreamEntry[] }) {
+interface StreamListProps {
+  readonly entries: readonly StreamEntry[];
+  readonly isPrivate?: boolean;
+}
+
+export function StreamList({ entries, isPrivate }: StreamListProps) {
   const [filter, setFilter] = React.useState<StreamKind | 'all'>('all');
   const [limit, setLimit] = React.useState(PAGE_SIZE);
   const [linkedId, setLinkedId] = React.useState('');
@@ -58,7 +63,7 @@ export function StreamList({ entries }: { readonly entries: readonly StreamEntry
         />
       )}
       {matching.slice(0, limit).map((entry) => (
-        <StreamCard key={entry.id} entry={entry} isHighlighted={entry.id === linkedId} />
+        <StreamCard key={entry.id} entry={entry} isHighlighted={entry.id === linkedId} isPrivate={isPrivate} />
       ))}
       {entries.length === 0 && <p className="py-6 text-muted-foreground">Henüz bir paylaşım yok.</p>}
       {matching.length > limit && (

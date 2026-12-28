@@ -12,6 +12,13 @@ export const SHELF_CATEGORIES = [
 /** Text that stands for an image which is uploaded together with the form, e.g. "panel-gorsel:a1". */
 export const PENDING_PREFIX = 'panel-gorsel:';
 
+/** Paths of entries kept in the database, for friends only. No such folder exists on GitHub. */
+export const PRIVATE_PREFIX = 'ozel/';
+export const isPrivatePath = (path: string) => path.startsWith(PRIVATE_PREFIX);
+
+export const AUDIENCES = ['everyone', 'friends'] as const;
+const audience = z.enum(AUDIENCES);
+
 const text = z.string().max(100_000);
 const line = z.string().trim().max(500);
 const rating = z.number().min(0).max(10).nullable();
@@ -19,7 +26,7 @@ const sha = z.string().regex(/^[0-9a-f]{40}$/);
 
 /** Where an existing entry lives, and the version the form was opened with. */
 const existingFile = (folder: string) =>
-  z.object({ path: z.string().regex(new RegExp(`^${folder}/[^/\\\\]+\\.md$`)), sha }).nullable();
+  z.object({ path: z.string().regex(new RegExp(`^(${PRIVATE_PREFIX})?${folder}/[^/\\\\]+\\.md$`)), sha }).nullable();
 
 export const EpisodeInputSchema = z.object({
   season: z.number().int().min(0).max(999),
@@ -35,6 +42,7 @@ export const EpisodeInputSchema = z.object({
 export const ShelfInputSchema = z.object({
   kind: z.literal('shelf'),
   file: existingFile('raf'),
+  audience,
   title: line.min(1),
   type: z.enum(SHELF_TYPES),
   status: z.enum(SHELF_STATUSES),
@@ -60,6 +68,7 @@ export const QuoteInputSchema = z.object({
 export const NoteInputSchema = z.object({
   kind: z.literal('note'),
   file: existingFile('akis'),
+  audience,
   body: text,
   image: line,
   quote: QuoteInputSchema,
@@ -68,6 +77,7 @@ export const NoteInputSchema = z.object({
 export const VideoInputSchema = z.object({
   kind: z.literal('video'),
   file: existingFile('videolar'),
+  audience,
   title: line.min(1),
   link: line.min(1),
   body: text,
@@ -76,6 +86,7 @@ export const VideoInputSchema = z.object({
 export const PostInputSchema = z.object({
   kind: z.literal('post'),
   file: existingFile('yazilar'),
+  audience,
   title: line.min(1),
   summary: z.string().trim().max(2000),
   image: line,

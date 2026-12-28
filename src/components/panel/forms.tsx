@@ -15,7 +15,7 @@ import {
   type VideoInput,
 } from '@/lib/panel/types';
 import { normalizeForMatch } from '@/lib/utils';
-import { ChoiceField, ImageField, RatingField, ResumeField, TextField, WritingField } from './fields';
+import { AudienceField, ChoiceField, ImageField, RatingField, ResumeField, TextField, WritingField } from './fields';
 import { usePendingImages, type PendingImages } from './images';
 import { setUnsaved } from './navigation';
 
@@ -184,7 +184,7 @@ export function ShelfForm({ initial, back, onSave, onDelete }: FormProps<ShelfIn
         onError={setError}
         onChange={(poster) => set({ poster })}
       />
-      <FeedField value={draft.feed} onChange={(feed) => set({ feed })} />
+      {draft.audience === 'everyone' && <FeedField value={draft.feed} onChange={(feed) => set({ feed })} />}
       <details>
         <summary>Tür ve çıkış yılı (istersen)</summary>
         <ChoiceField
@@ -201,6 +201,7 @@ export function ShelfForm({ initial, back, onSave, onDelete }: FormProps<ShelfIn
         />
         <TextField label="Çıkış yılı" value={draft.year} inputMode="numeric" onChange={(year) => set({ year })} />
       </details>
+      <AudienceField file={initial.file} value={draft.audience} onChange={(audience) => set({ audience })} />
     </>
   );
 }
@@ -253,7 +254,10 @@ export function EpisodeForm({ series, index, back, onSave }: EpisodeFormProps) {
   return frame(
     existing ? `${existing.season}. sezon ${existing.episode}. bölüm` : 'Bölüm notu ekle',
     <>
-      <p className="panel-hint">{series.title}</p>
+      <p className="panel-hint">
+        {series.title}
+        {series.audience === 'friends' && ', yalnızca arkadaşların görür'}
+      </p>
       <div className="panel-two">
         <TextField label="Sezon" value={draft.season} inputMode="numeric" onChange={(season) => set({ season })} />
         <TextField label="Bölüm" value={draft.episode} inputMode="numeric" onChange={(episode) => set({ episode })} />
@@ -387,6 +391,7 @@ export function NoteForm({
         onError={setError}
         onChange={(image) => set({ image })}
       />
+      <AudienceField file={initial.file} value={draft.audience} onChange={(audience) => set({ audience })} />
     </>
   );
 }
@@ -416,6 +421,7 @@ export function VideoForm({ initial, back, onSave, onDelete }: FormProps<VideoIn
       />
       <TextField label="Başlık" value={draft.title} onChange={(title) => set({ title })} />
       <TextField label="Açıklama (istersen)" value={draft.body} multiline onChange={(body) => set({ body })} />
+      <AudienceField file={initial.file} value={draft.audience} onChange={(audience) => set({ audience })} />
     </>
   );
 }
@@ -452,6 +458,7 @@ export function PostForm({ initial, back, onSave, onDelete }: FormProps<PostInpu
         onError={setError}
         onChange={(image) => set({ image })}
       />
+      <AudienceField file={initial.file} value={draft.audience} onChange={(audience) => set({ audience })} />
     </>
   );
 }

@@ -19,9 +19,9 @@ const nextConfig = {
       },
     ],
   },
-  // These pages are made per visitor, and the menu on them looks for videos and posts
+  // These pages are made per visitor, and look into the content folders: the menu for videos and posts, notes for what they quote
   outputFileTracingIncludes: {
-    '/arkadas{,/**}': ['./yazilar/**/*', './videolar/**/*'],
+    '/arkadas{,/**}': ['./yazilar/**/*', './videolar/**/*', './raf/**/*', './akis/**/*'],
   },
   // Pages that moved; browsers keep the #anchor of old links
   redirects: async () => [

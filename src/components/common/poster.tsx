@@ -1,5 +1,5 @@
 import Image from 'next/image';
-import { cn } from '@/lib/utils';
+import { cn, isUnoptimized } from '@/lib/utils';
 
 interface PosterProps {
   readonly src: string;
@@ -27,7 +27,7 @@ export function Poster({ src, title, sizes, decorative, priority, className }: P
           fill
           sizes={sizes}
           priority={priority}
-          unoptimized={src.startsWith('http')}
+          unoptimized={isUnoptimized(src)}
           className="object-cover object-top"
         />
       ) : (

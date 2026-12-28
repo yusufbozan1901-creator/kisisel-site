@@ -20,6 +20,48 @@ export function progressText(type: ShelfItem['type'], progress: string, lastEpis
   return place[2] ? `${Number(place[1])}. sezon ${Number(place[2])}. bölümdeyim` : `${Number(place[1])}. sezondayım`;
 }
 
+/** Reads one work from its markdown text; null when something required is missing. */
+export async function parseShelfItem(slug: string, fileContents: string, fullPath: string): Promise<ShelfItem | null> {
+  marked.use({ gfm: true, breaks: true });
+  const { data, content } = parseFrontmatter(fileContents);
+  const htmlContent = content ? await marked.parse(content) : '';
+  const date = data.date ? resolveTurkeyTimestamp(data.date, fullPath) : '';
+
+  const parsed = ShelfItemSchema.safeParse({
+    ...data,
+    date,
+    formattedDate: date ? formatDate(date) : '',
+    slug,
+    content,
+    htmlContent,
+  });
+
+  if (!parsed.success) {
+    console.error(
+      `[Shelf Validation Error] '${slug}' dosyası doğrulanamadı ve listeden çıkarıldı:`,
+      parsed.error.format()
+    );
+    return null;
+  }
+
+  const item = parsed.data;
+  const episodes = await Promise.all(
+    item.episodes.map(async (episode) => ({
+      ...episode,
+      noteHtml: episode.note ? await marked.parse(episode.note) : '',
+      date: episode.date ? resolveTurkeyTimestamp(episode.date, fullPath) : '',
+    }))
+  );
+
+  // While watching, the latest noted episode is the progress unless one is written
+  const lastEpisode = item.status === 'watching' ? episodes.at(-1) : undefined;
+  const progress = progressText(item.type, item.progress, lastEpisode);
+
+  const finishedAt = item.finishedAt ? resolveTurkeyTimestamp(item.finishedAt, fullPath) : '';
+
+  return { ...item, episodes, progress, finishedAt };
+}
+
 /**
  * Retrieves all items from the raf directory.
  * If empty or directory does not exist, safely returns empty array [].
@@ -36,52 +78,11 @@ export async function getAllShelfItems(): Promise<ShelfItem[]> {
       return [];
     }
 
-    marked.use({ gfm: true, breaks: true });
-
     const items: ShelfItem[] = (
       await Promise.all(
-        markdownFiles.map(async (fileName) => {
-          const slug = fileName.replace(/\.md$/, '');
+        markdownFiles.map((fileName) => {
           const fullPath = path.join(SHELF_DIRECTORY, fileName);
-          const fileContents = fs.readFileSync(fullPath, 'utf8');
-
-          const { data, content } = parseFrontmatter(fileContents);
-          const htmlContent = content ? await marked.parse(content) : '';
-          const date = data.date ? resolveTurkeyTimestamp(data.date, fullPath) : '';
-
-          const parsed = ShelfItemSchema.safeParse({
-            ...data,
-            date,
-            formattedDate: date ? formatDate(date) : '',
-            slug,
-            content,
-            htmlContent,
-          });
-
-          if (!parsed.success) {
-            console.error(
-              `[Shelf Validation Error] '${fileName}' dosyası doğrulanamadı ve listeden çıkarıldı:`,
-              parsed.error.format()
-            );
-            return null;
-          }
-
-          const item = parsed.data;
-          const episodes = await Promise.all(
-            item.episodes.map(async (episode) => ({
-              ...episode,
-              noteHtml: episode.note ? await marked.parse(episode.note) : '',
-              date: episode.date ? resolveTurkeyTimestamp(episode.date, fullPath) : '',
-            }))
-          );
-
-          // While watching, the latest noted episode is the progress unless one is written
-          const lastEpisode = item.status === 'watching' ? episodes.at(-1) : undefined;
-          const progress = progressText(item.type, item.progress, lastEpisode);
-
-          const finishedAt = item.finishedAt ? resolveTurkeyTimestamp(item.finishedAt, fullPath) : '';
-
-          return { ...item, episodes, progress, finishedAt };
+          return parseShelfItem(fileName.replace(/\.md$/, ''), fs.readFileSync(fullPath, 'utf8'), fullPath);
         })
       )
     ).filter((item): item is ShelfItem => item !== null);

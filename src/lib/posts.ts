@@ -116,6 +116,40 @@ function calculateReadingTime(wordCount: number): string {
   return `${minutes} dk okuma`;
 }
 
+/** Reads what lists need to know about one post. */
+export function parsePost(slug: string, fileContents: string, fullPath: string): Post {
+  const { data, content } = parseFrontmatter(fileContents);
+  const parsed = PostFrontmatterSchema.safeParse(data);
+  const validData = parsed.success ? parsed.data : {
+    title: String(data.title || slug),
+    summary: String(data.summary || data.description || ''),
+    tags: Array.isArray(data.tags) ? data.tags : [],
+    readingTime: data.readingTime ? String(data.readingTime) : undefined,
+    audio: data.audio ? String(data.audio) : undefined,
+    image: data.image ? String(data.image) : undefined,
+  };
+
+  const wordCount = getWordCount(content);
+  const publishedAt = resolveTurkeyTimestamp(data.date, fullPath);
+  const readingTime = validData.readingTime || calculateReadingTime(wordCount);
+  const tags = Array.isArray(validData.tags) ? validData.tags : [];
+  const audio = validData.audio || undefined;
+  const image = validData.image || undefined;
+
+  return {
+    slug,
+    title: validData.title || slug,
+    description: validData.summary || '',
+    publishedAt,
+    readingTime,
+    wordCount,
+    tags,
+    content,
+    audio,
+    image,
+  };
+}
+
 /**
  * Retrieves all markdown posts from the yazilar directory sorted by date.
  */
@@ -126,41 +160,9 @@ export function getAllPosts(): Post[] {
   const fileNames = fs.readdirSync(POSTS_DIRECTORY);
   const markdownFiles = fileNames.filter((fileName) => fileName.endsWith('.md'));
 
-  const posts: Post[] = markdownFiles.map((fileName) => {
-    const slug = fileName.replace(/\.md$/, '');
+  const posts = markdownFiles.map((fileName) => {
     const fullPath = path.join(POSTS_DIRECTORY, fileName);
-    const fileContents = fs.readFileSync(fullPath, 'utf8');
-
-    const { data, content } = parseFrontmatter(fileContents);
-    const parsed = PostFrontmatterSchema.safeParse(data);
-    const validData = parsed.success ? parsed.data : {
-      title: String(data.title || slug),
-      summary: String(data.summary || data.description || ''),
-      tags: Array.isArray(data.tags) ? data.tags : [],
-      readingTime: data.readingTime ? String(data.readingTime) : undefined,
-      audio: data.audio ? String(data.audio) : undefined,
-      image: data.image ? String(data.image) : undefined,
-    };
-
-    const wordCount = getWordCount(content);
-    const publishedAt = resolveTurkeyTimestamp(data.date, fullPath);
-    const readingTime = validData.readingTime || calculateReadingTime(wordCount);
-    const tags = Array.isArray(validData.tags) ? validData.tags : [];
-    const audio = validData.audio || undefined;
-    const image = validData.image || undefined;
-
-    return {
-      slug,
-      title: validData.title || slug,
-      description: validData.summary || '',
-      publishedAt,
-      readingTime,
-      wordCount,
-      tags,
-      content,
-      audio,
-      image,
-    };
+    return parsePost(fileName.replace(/\.md$/, ''), fs.readFileSync(fullPath, 'utf8'), fullPath);
   });
 
   // Sort posts by date descending
@@ -185,7 +187,11 @@ export async function getPostBySlug(slug: string): Promise<Post | null> {
     return null;
   }
 
-  const fileContents = fs.readFileSync(fullPath, 'utf8');
+  return renderPost(slug, fs.readFileSync(fullPath, 'utf8'), fullPath);
+}
+
+/** Reads one post together with its page content. */
+export async function renderPost(slug: string, fileContents: string, fullPath: string): Promise<Post> {
   const { data, content } = parseFrontmatter(fileContents);
 
   const { html: htmlContent, toc } = await parseMarkdownWithToc(content);

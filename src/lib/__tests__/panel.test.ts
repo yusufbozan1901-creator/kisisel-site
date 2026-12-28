@@ -8,6 +8,7 @@ import { ShelfItemSchema } from '../schemas';
 const series: ShelfInput = {
   kind: 'shelf',
   file: null,
+  audience: 'everyone',
   title: 'İyi Dizi: "Deneme"',
   type: 'Dizi',
   status: 'İzleniyor',
@@ -38,6 +39,18 @@ describe('panel files', () => {
     expect(back.episodes[1]).toEqual(series.episodes[0]);
     expect(back.categories).toEqual(series.categories);
     expect(back.body).toBe(series.body);
+  });
+
+  it('knows friends-only entries by where they are kept', () => {
+    const open = (path: string) =>
+      EntryInputSchema.safeParse({ ...series, audience: 'friends', file: { path, sha: 'a'.repeat(40) } }).success;
+    expect(open('ozel/raf/x.md')).toBe(true);
+    expect(open('raf/x.md')).toBe(true);
+    expect(open('ozel/akis/x.md')).toBe(false);
+    expect(open('ozel/raf/../x.md')).toBe(false);
+    expect(EntryInputSchema.safeParse({ ...series, audience: undefined }).success).toBe(false);
+    expect(toShelfEntry({ file: { path: 'ozel/raf/x.md', sha: 'a' }, data: {}, body: '' }).audience).toBe('friends');
+    expect(toShelfEntry({ file: { path: 'raf/x.md', sha: 'a' }, data: {}, body: '' }).audience).toBe('everyone');
   });
 
   it('keeps keys it does not know and removes emptied ones', () => {

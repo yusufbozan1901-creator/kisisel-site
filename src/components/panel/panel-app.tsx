@@ -4,18 +4,19 @@ import * as React from 'react';
 import Link from 'next/link';
 import { deleteAction, logoutAction, saveAction } from '@/app/panel/actions';
 import type { Member } from '@/lib/members/members';
-import type {
-  EntryInput,
-  NoteInput,
-  PanelData,
-  PanelResult,
-  PostInput,
-  Saved,
-  ShelfInput,
-  VideoInput,
+import {
+  isPrivatePath,
+  type EntryInput,
+  type NoteInput,
+  type PanelData,
+  type PanelResult,
+  type PostInput,
+  type Saved,
+  type ShelfInput,
+  type VideoInput,
 } from '@/lib/panel/types';
 import { normalizeForMatch } from '@/lib/utils';
-import { TextField, Thumb } from './fields';
+import { FriendsContext, TextField, Thumb } from './fields';
 import {
   EpisodeForm,
   NoteForm,
@@ -55,6 +56,7 @@ function emptyWork(type: ShelfInput['type']): ShelfInput {
   return {
     kind: 'shelf',
     file: null,
+    audience: 'everyone',
     title: '',
     type,
     status: type === 'Film' ? 'Tamamlandı' : type === 'Dizi' ? 'İzleniyor' : 'Okunuyor',
@@ -70,7 +72,7 @@ function emptyWork(type: ShelfInput['type']): ShelfInput {
   };
 }
 
-/** Everything that can be quoted in a note, newest first. */
+/** Everything that can be quoted in a note, newest first. A quote must not reveal what only friends see. */
 function listShares(data: PanelData): ShareOption[] {
   const shares: (ShareOption & { date: string })[] = [
     ...data.notes.map((note) => ({
@@ -91,7 +93,7 @@ function listShares(data: PanelData): ShareOption[] {
     ...data.videos.map((video) => ({ ref: slugOf(video), title: video.title, detail: 'Video', date: video.date })),
     ...data.posts.map((post) => ({ ref: slugOf(post), title: post.title, detail: 'Uzun yazı', date: post.date })),
   ];
-  return shares.sort((a, b) => b.date.localeCompare(a.date));
+  return shares.filter(({ ref }) => !isPrivatePath(ref)).sort((a, b) => b.date.localeCompare(a.date));
 }
 
 /** Shows the first few rows and the rest on request. */
@@ -128,6 +130,7 @@ function Rows<T extends AnyEntry>({
 
 function WorkRow({ work }: { readonly work: Work }) {
   const details = [
+    work.audience === 'friends' && 'Arkadaşlara özel',
     work.type,
     work.rating !== null && `${formatRating(work.rating)} puan`,
     work.episodes.length > 0 ? `${work.episodes.length} bölüm notu` : isActive(work) && work.progress,
@@ -159,9 +162,13 @@ function TextRow({ text, date, entry }: TextRowProps) {
         <span className="panel-clamp">{text}</span>
         <span className="panel-meta">
           <span className="panel-hint">{formatDay(date)}</span>
-          <a className="panel-link" href={quoteLink(slugOf(entry))} aria-label={`Alıntıla: ${text.slice(0, 60)}`}>
-            Alıntıla
-          </a>
+          {entry.audience === 'friends' ? (
+            <span className="panel-hint">Arkadaşlara özel</span>
+          ) : (
+            <a className="panel-link" href={quoteLink(slugOf(entry))} aria-label={`Alıntıla: ${text.slice(0, 60)}`}>
+              Alıntıla
+            </a>
+          )}
         </span>
       </div>
       <a className="panel-button" href={openLink(entry)} aria-label={`Aç: ${text.slice(0, 60)}`}>
@@ -305,6 +312,7 @@ function SeriesScreen({ series }: { readonly series: Work }) {
         ← Geri
       </a>
       <h1>{series.title}</h1>
+      {series.audience === 'friends' && <p className="panel-hint">Arkadaşlara özel</p>}
       <a href={linkTo('bolum', series.file.path, 'yeni')} className="panel-primary" style={{ marginTop: 0 }}>
         Bölüm notu ekle
       </a>
@@ -321,13 +329,15 @@ function SeriesScreen({ series }: { readonly series: Work }) {
                 .filter(Boolean)
                 .join(' · ')}
             </span>
-            <a
-              className="panel-link"
-              href={quoteLink(`${slugOf(series)}#${episode.season}x${episode.episode}`)}
-              aria-label={`${episode.season}. sezon ${episode.episode}. bölüm: alıntıla`}
-            >
-              Alıntıla
-            </a>
+            {series.audience === 'everyone' && (
+              <a
+                className="panel-link"
+                href={quoteLink(`${slugOf(series)}#${episode.season}x${episode.episode}`)}
+                aria-label={`${episode.season}. sezon ${episode.episode}. bölüm: alıntıla`}
+              >
+                Alıntıla
+              </a>
+            )}
           </div>
           <a
             className="panel-button"
@@ -384,10 +394,20 @@ export function PanelApp({ initialData, initialMembers }: PanelAppProps) {
   };
 
   const save: SaveEntry = async (input: EntryInput, images, next) =>
-    finish(await saveAction(input, images), 'Kaydedildi. Birkaç dakika içinde sitende görünür.', next);
+    finish(
+      await saveAction(input, images),
+      input.kind !== 'settings' && input.audience === 'friends'
+        ? 'Kaydedildi. Onayladığın arkadaşların şimdi görebilir.'
+        : 'Kaydedildi. Birkaç dakika içinde sitende görünür.',
+      next
+    );
 
   const removeEntry = (entry: AnyEntry) => async () =>
-    finish(await deleteAction(entry.file), 'Silindi. Birkaç dakika içinde sitenden kalkar.', HOME);
+    finish(
+      await deleteAction(entry.file),
+      entry.audience === 'friends' ? 'Silindi. Arkadaşların artık göremez.' : 'Silindi. Birkaç dakika içinde sitenden kalkar.',
+      HOME
+    );
 
   const shares = listShares(data);
 
@@ -416,14 +436,14 @@ export function PanelApp({ initialData, initialMembers }: PanelAppProps) {
       }
       if (target === 'not') {
         const quote = { ref: extra, text: '', source: '', link: '' };
-        const initial: NoteInput = { kind: 'note', file: null, body: '', image: '', quote };
+        const initial: NoteInput = { kind: 'note', file: null, audience: 'everyone', body: '', image: '', quote };
         return <NoteForm key={key} initial={initial} shares={shares} {...shared} />;
       }
       if (target === 'video') {
-        return <VideoForm key={key} initial={{ kind: 'video', file: null, title: '', link: '', body: '' }} {...shared} />;
+        return <VideoForm key={key} initial={{ kind: 'video', file: null, audience: 'everyone', title: '', link: '', body: '' }} {...shared} />;
       }
       if (target === 'yazi') {
-        const initial: PostInput = { kind: 'post', file: null, title: '', summary: '', image: '', body: '' };
+        const initial: PostInput = { kind: 'post', file: null, audience: 'everyone', title: '', summary: '', image: '', body: '' };
         return <PostForm key={key} initial={initial} {...shared} />;
       }
     }
@@ -447,7 +467,9 @@ export function PanelApp({ initialData, initialMembers }: PanelAppProps) {
 
   return (
     <div className="panel">
-      <div className="panel-main">{content()}</div>
+      <FriendsContext.Provider value={members.kind === 'on'}>
+        <div className="panel-main">{content()}</div>
+      </FriendsContext.Provider>
       <div role="status">{toast && <div className="panel-toast">{toast}</div>}</div>
     </div>
   );

@@ -29,6 +29,51 @@ export function extractYouTubeId(urlOrId: string): string {
   return match ? match[1]! : trimmed;
 }
 
+/** Reads one video from its markdown text. */
+export async function parseVideo(slug: string, fileContents: string, fullPath: string): Promise<VideoItem> {
+  marked.use({ gfm: true, breaks: true });
+  const { data, content } = parseFrontmatter(fileContents);
+  const htmlContent = content ? await marked.parse(content) : '';
+  const youtubeId = extractYouTubeId(String(data.youtubeId || ''));
+  const date = resolveTurkishDate(data.date, fullPath);
+  const formattedDate = formatThoughtDate(date);
+  const description = String(data.description || data.body || content || '').trim();
+
+  const parsed = VideoItemSchema.safeParse({
+    ...data,
+    slug,
+    youtubeId,
+    date,
+    formattedDate,
+    description,
+    content,
+    htmlContent,
+  });
+
+  if (parsed.success) {
+    return {
+      ...parsed.data,
+      description: parsed.data.description || description,
+    };
+  }
+
+  console.warn(`Video item ${slug} validation warning:`, parsed.error);
+  return {
+    slug,
+    title: String(data.title || slug),
+    youtubeId,
+    duration: String(data.duration || ''),
+    category: String(data.category || ''),
+    date,
+    formattedDate,
+    description,
+    isUnlisted: Boolean(data.isUnlisted),
+    quality: String(data.quality || ''),
+    content,
+    htmlContent,
+  };
+}
+
 /**
  * Retrieves all videos from the videolar directory.
  * If empty or directory does not exist, safely returns empty array [].
@@ -45,54 +90,10 @@ export async function getAllVideos(): Promise<VideoItem[]> {
       return [];
     }
 
-    marked.use({ gfm: true, breaks: true });
-
     const items: VideoItem[] = await Promise.all(
-      markdownFiles.map(async (fileName) => {
-        const slug = fileName.replace(/\.md$/, '');
+      markdownFiles.map((fileName) => {
         const fullPath = path.join(VIDEOS_DIRECTORY, fileName);
-        const fileContents = fs.readFileSync(fullPath, 'utf8');
-
-        const { data, content } = parseFrontmatter(fileContents);
-        const htmlContent = content ? await marked.parse(content) : '';
-        const youtubeId = extractYouTubeId(String(data.youtubeId || ''));
-        const date = resolveTurkishDate(data.date, fullPath);
-        const formattedDate = formatThoughtDate(date);
-        const description = String(data.description || data.body || content || '').trim();
-
-        const parsed = VideoItemSchema.safeParse({
-          ...data,
-          slug,
-          youtubeId,
-          date,
-          formattedDate,
-          description,
-          content,
-          htmlContent,
-        });
-
-        if (parsed.success) {
-          return {
-            ...parsed.data,
-            description: parsed.data.description || description,
-          };
-        }
-
-        console.warn(`Video item ${slug} validation warning:`, parsed.error);
-        return {
-          slug,
-          title: String(data.title || slug),
-          youtubeId,
-          duration: String(data.duration || ''),
-          category: String(data.category || ''),
-          date,
-          formattedDate,
-          description,
-          isUnlisted: Boolean(data.isUnlisted),
-          quality: String(data.quality || ''),
-          content,
-          htmlContent,
-        };
+        return parseVideo(fileName.replace(/\.md$/, ''), fs.readFileSync(fullPath, 'utf8'), fullPath);
       })
     );
 

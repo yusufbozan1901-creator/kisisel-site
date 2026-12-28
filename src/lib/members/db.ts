@@ -1,4 +1,4 @@
-import { Pool, type QueryResultRow } from 'pg';
+import { Pool, type PoolClient, type QueryResultRow } from 'pg';
 
 const connectionString = () => (process.env.DATABASE_URL || process.env.POSTGRES_URL || '').trim();
 
@@ -31,6 +31,16 @@ const SCHEMA = `
     at timestamptz NOT NULL DEFAULT now()
   );
   CREATE INDEX IF NOT EXISTS attempts_key_at ON attempts (key, at);
+  CREATE TABLE IF NOT EXISTS private_entries (
+    path text PRIMARY KEY,
+    content text NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS private_images (
+    id uuid PRIMARY KEY,
+    entry_path text NOT NULL REFERENCES private_entries(path) ON DELETE CASCADE,
+    data bytea NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS private_images_entry ON private_images (entry_path);
 `;
 
 let ready: Promise<Pool> | null = null;
@@ -61,10 +71,30 @@ async function connect(): Promise<Pool> {
   return pool;
 }
 
-export async function query<Row extends QueryResultRow>(sql: string, values: readonly unknown[] = []): Promise<Row[]> {
+function getPool(): Promise<Pool> {
   ready ??= connect().catch((error: unknown) => {
     ready = null;
     throw error;
   });
-  return (await (await ready).query<Row>(sql, [...values])).rows;
+  return ready;
+}
+
+/** Runs several queries that are saved together or not at all. */
+export async function transaction<T>(work: (client: PoolClient) => Promise<T>): Promise<T> {
+  const client = await (await getPool()).connect();
+  try {
+    await client.query('BEGIN');
+    const result = await work(client);
+    await client.query('COMMIT');
+    return result;
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => undefined);
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+export async function query<Row extends QueryResultRow>(sql: string, values: readonly unknown[] = []): Promise<Row[]> {
+  return (await (await getPool()).query<Row>(sql, [...values])).rows;
 }

@@ -2,7 +2,10 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PageBand } from '@/components/common/page-band';
 import { DeleteAccountForm, MemberLoginForm } from '@/components/members/member-forms';
+import { ImageLightbox } from '@/components/mdx/image-lightbox';
+import { StreamList } from '@/components/stream/stream-list';
 import { Container } from '@/components/ui/container';
+import { getFriendStream } from '@/lib/friends/content';
 import { isMembersEnabled } from '@/lib/members/db';
 import type { Member } from '@/lib/members/members';
 import { getCurrentMember } from '@/lib/members/session';
@@ -71,11 +74,20 @@ export default async function FriendsPage({ searchParams }: { readonly searchPar
     );
   }
 
+  const stream = await getFriendStream();
+
   return (
     <>
-      <PageBand title={`Hoş geldin, ${member.name}`} />
-      <Container className="py-9 sm:py-12">
-        <p className="text-lg">Arkadaşlarıma özel paylaşımlarım burada görünecek. Henüz bir şey paylaşmadım.</p>
+      <PageBand title={`Hoş geldin, ${member.name}`} text="Burada yalnızca arkadaşlarımla paylaştıklarım var." />
+      <ImageLightbox />
+      <Container className="pb-12 pt-5">
+        <div className="max-w-[640px]">
+          {stream.length > 0 ? (
+            <StreamList entries={stream} isPrivate />
+          ) : (
+            <p className="py-4 text-lg">Arkadaşlarıma özel paylaşımlarım burada görünecek. Henüz bir şey paylaşmadım.</p>
+          )}
+        </div>
         <Account member={member} />
       </Container>
     </>

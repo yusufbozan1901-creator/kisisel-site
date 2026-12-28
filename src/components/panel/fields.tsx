@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import type { ResumeEntryInput } from '@/lib/panel/types';
+import { isPrivatePath, type EntryInput, type ResumeEntryInput, type SettingsInput } from '@/lib/panel/types';
 import { previewUrl, type PendingImages } from './images';
 
 const RAW_FILES = 'https://raw.githubusercontent.com/yusufbozan1901-creator/kisisel-site/main/public';
@@ -10,7 +10,10 @@ const RAW_FILES = 'https://raw.githubusercontent.com/yusufbozan1901-creator/kisi
 export function Thumb({ src, name }: { readonly src: string; readonly name: string }) {
   const [failed, setFailed] = React.useState<{ src: string; times: number }>({ src: '', times: 0 });
   const times = failed.src === src ? failed.times : 0;
-  const url = times === 0 ? src : times === 1 && src.startsWith('/') ? `${RAW_FILES}${src}` : '';
+  // The panel has its own address for friends' pictures
+  const isPrivate = src.startsWith('/arkadas/');
+  const first = isPrivate ? src.replace('/arkadas/', '/panel/') : src;
+  const url = times === 0 ? first : times === 1 && src.startsWith('/') && !isPrivate ? `${RAW_FILES}${src}` : '';
 
   return (
     <span className="panel-thumb" aria-hidden="true">
@@ -148,9 +151,10 @@ interface ChoiceFieldProps {
   readonly options: readonly string[];
   readonly value: string | readonly string[];
   readonly onSelect: (value: string) => void;
+  readonly hint?: string;
 }
 
-export function ChoiceField({ label, options, value, onSelect }: ChoiceFieldProps) {
+export function ChoiceField({ label, options, value, onSelect, hint }: ChoiceFieldProps) {
   const id = React.useId();
   return (
     <div className="panel-field" role="group" aria-labelledby={id}>
@@ -169,7 +173,47 @@ export function ChoiceField({ label, options, value, onSelect }: ChoiceFieldProp
           </button>
         ))}
       </div>
+      {hint && (
+        <p className="panel-hint" aria-live="polite">
+          {hint}
+        </p>
+      )}
     </div>
+  );
+}
+
+/** Whether friends can sign in, so there is someone to share privately with */
+export const FriendsContext = React.createContext(false);
+
+type Content = Exclude<EntryInput, SettingsInput>;
+
+interface AudienceFieldProps {
+  readonly file: Content['file'];
+  readonly value: Content['audience'];
+  readonly onChange: (value: Content['audience']) => void;
+}
+
+/** Who sees this share. What was public once stays public: old versions remain on GitHub. */
+export function AudienceField({ file, value, onChange }: AudienceFieldProps) {
+  const hasFriends = React.useContext(FriendsContext);
+  if (!hasFriends) return null;
+  const wasPrivate = file !== null && isPrivatePath(file.path);
+  if (file && !wasPrivate) return <p className="panel-hint">Bu paylaşım herkese açık. Sonradan arkadaşlara özel yapılamaz.</p>;
+
+  const hint =
+    value === 'friends'
+      ? 'Yalnızca onayladığın arkadaşların, giriş yapınca görür.'
+      : wasPrivate
+        ? 'Kaydedersen herkese açılır ve bir daha gizlenemez.'
+        : 'Sitene giren herkes görür. Sonradan gizlenemez.';
+  return (
+    <ChoiceField
+      label="Kimler görsün?"
+      options={['Herkes', 'Arkadaşlar']}
+      value={value === 'friends' ? 'Arkadaşlar' : 'Herkes'}
+      onSelect={(choice) => onChange(choice === 'Arkadaşlar' ? 'friends' : 'everyone')}
+      hint={hint}
+    />
   );
 }
 

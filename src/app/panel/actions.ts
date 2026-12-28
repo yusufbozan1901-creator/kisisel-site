@@ -28,7 +28,7 @@ import { PanelError } from '@/lib/panel/github';
 import { EntryInputSchema, ImageUploadSchema, type PanelData, type PanelResult } from '@/lib/panel/types';
 
 const DeleteSchema = z.object({
-  path: z.string().regex(/^(raf|akis|videolar|yazilar)\/[^/\\]+\.md$/),
+  path: z.string().regex(/^(ozel\/)?(raf|akis|videolar|yazilar)\/[^/\\]+\.md$/),
   sha: z.string().regex(/^[0-9a-f]{40}$/),
 });
 

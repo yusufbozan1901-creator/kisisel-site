@@ -64,6 +64,65 @@ export function formatThoughtDate(dateString: string): string {
   }
 }
 
+/** Reads one note from its markdown text. */
+export async function parseThought(slug: string, fileContents: string, fullPath: string): Promise<Thought> {
+  marked.use({ gfm: true, breaks: true });
+  const { data, content } = parseFrontmatter(fileContents);
+  const parsed = ThoughtFrontmatterSchema.safeParse(data);
+  const valid: Partial<ThoughtFrontmatter> = parsed.success ? parsed.data : {};
+
+  const date = resolveTurkeyTimestamp(data.date, fullPath);
+  const formattedDate = formatThoughtDate(date);
+  const htmlContent = await marked.parse(content);
+
+  // Infer type if not specified in frontmatter
+  let inferredType: 'all' | 'audio' | 'code' | 'quote' | 'note' = valid.type || 'note';
+  if (!valid.type || valid.type === 'note') {
+    if (valid.audio) {
+      inferredType = 'audio';
+    } else if (content.includes('```') || content.includes('<code>')) {
+      inferredType = 'code';
+    } else if (content.trim().startsWith('>') || content.includes('“') || content.includes('”')) {
+      inferredType = 'quote';
+    }
+  }
+
+  // Extract inline #tags if no explicit tags exist
+  const explicitTags = Array.isArray(valid.tags) ? valid.tags : [];
+  const inlineTags = (content.match(/#([\w\u00C0-\u017F-]+)/g) || []).map((t) => t.replace('#', ''));
+  const mergedTags = Array.from(new Set([...explicitTags, ...inlineTags]));
+
+  const season =
+    valid.mediaDetails?.season?.trim() ||
+    valid.season?.trim() ||
+    undefined;
+  const episode =
+    valid.mediaDetails?.episode?.trim() ||
+    valid.episode?.trim() ||
+    undefined;
+  const rating =
+    valid.mediaDetails?.rating?.trim() ||
+    valid.rating?.trim() ||
+    undefined;
+
+  return {
+    slug,
+    date,
+    formattedDate,
+    content,
+    htmlContent,
+    title: valid.title || undefined,
+    image: valid.image || undefined,
+    audio: valid.audio || undefined,
+    season,
+    episode,
+    rating,
+    tags: mergedTags,
+    type: inferredType,
+    quote: valid.quote,
+  };
+}
+
 /**
  * Retrieves all thoughts from the akis directory sorted by date descending.
  */
@@ -75,71 +134,10 @@ export async function getAllThoughts(): Promise<Thought[]> {
     const fileNames = fs.readdirSync(AKIS_DIRECTORY);
     const markdownFiles = fileNames.filter((fileName) => fileName.endsWith('.md'));
 
-    marked.use({
-      gfm: true,
-      breaks: true,
-    });
-
     const thoughts: Thought[] = await Promise.all(
-      markdownFiles.map(async (fileName) => {
-        const slug = fileName.replace(/\.md$/, '');
+      markdownFiles.map((fileName) => {
         const fullPath = path.join(AKIS_DIRECTORY, fileName);
-        const fileContents = fs.readFileSync(fullPath, 'utf8');
-
-        const { data, content } = parseFrontmatter(fileContents);
-        const parsed = ThoughtFrontmatterSchema.safeParse(data);
-        const valid: Partial<ThoughtFrontmatter> = parsed.success ? parsed.data : {};
-
-        const date = resolveTurkeyTimestamp(data.date, fullPath);
-        const formattedDate = formatThoughtDate(date);
-        const htmlContent = await marked.parse(content);
-
-        // Infer type if not specified in frontmatter
-        let inferredType: 'all' | 'audio' | 'code' | 'quote' | 'note' = valid.type || 'note';
-        if (!valid.type || valid.type === 'note') {
-          if (valid.audio) {
-            inferredType = 'audio';
-          } else if (content.includes('```') || content.includes('<code>')) {
-            inferredType = 'code';
-          } else if (content.trim().startsWith('>') || content.includes('“') || content.includes('”')) {
-            inferredType = 'quote';
-          }
-        }
-
-        // Extract inline #tags if no explicit tags exist
-        const explicitTags = Array.isArray(valid.tags) ? valid.tags : [];
-        const inlineTags = (content.match(/#([\w\u00C0-\u017F-]+)/g) || []).map((t) => t.replace('#', ''));
-        const mergedTags = Array.from(new Set([...explicitTags, ...inlineTags]));
-
-        const season =
-          valid.mediaDetails?.season?.trim() ||
-          valid.season?.trim() ||
-          undefined;
-        const episode =
-          valid.mediaDetails?.episode?.trim() ||
-          valid.episode?.trim() ||
-          undefined;
-        const rating =
-          valid.mediaDetails?.rating?.trim() ||
-          valid.rating?.trim() ||
-          undefined;
-
-        return {
-          slug,
-          date,
-          formattedDate,
-          content,
-          htmlContent,
-          title: valid.title || undefined,
-          image: valid.image || undefined,
-          audio: valid.audio || undefined,
-          season,
-          episode,
-          rating,
-          tags: mergedTags,
-          type: inferredType,
-          quote: valid.quote,
-        };
+        return parseThought(fileName.replace(/\.md$/, ''), fs.readFileSync(fullPath, 'utf8'), fullPath);
       })
     );
 

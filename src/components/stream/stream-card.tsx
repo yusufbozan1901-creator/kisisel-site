@@ -5,7 +5,7 @@ import { ShareButton } from '@/components/common/share-button';
 import { AudioPlayer } from '@/components/mdx/audio-player';
 import { LiteYouTubeEmbed } from '@/components/videos/lite-youtube-embed';
 import type { QuoteView, StreamEntry } from '@/lib/stream';
-import { cn } from '@/lib/utils';
+import { cn, isUnoptimized } from '@/lib/utils';
 
 const PROSE =
   'prose prose-zinc dark:prose-invert max-w-none text-foreground leading-normal prose-p:my-2 first:prose-p:mt-0 last:prose-p:mb-0 prose-img:my-0 prose-img:rounded-lg prose-img:max-h-96 prose-img:w-auto [overflow-wrap:anywhere]';
@@ -72,9 +72,11 @@ interface StreamCardProps {
   readonly entry: StreamEntry;
   /** Reached through a link to this share */
   readonly isHighlighted: boolean;
+  /** Shown to friends only, so it is not offered for sharing */
+  readonly isPrivate?: boolean;
 }
 
-export function StreamCard({ entry, isHighlighted }: StreamCardProps) {
+export function StreamCard({ entry, isHighlighted, isPrivate }: StreamCardProps) {
   const isNote = entry.kind === 'note';
   const isWork = entry.kind === 'movie' || entry.kind === 'series' || entry.kind === 'book';
 
@@ -96,9 +98,13 @@ export function StreamCard({ entry, isHighlighted }: StreamCardProps) {
           <div className="min-w-0 flex-1">
             <p className="text-[0.9375rem] text-muted-foreground">{entry.label}</p>
             <h2 className="mb-1 text-[1.3125rem] font-semibold leading-tight tracking-tight [overflow-wrap:anywhere]">
-              <Link href={entry.href} className="underline-offset-4 hover:underline">
-                {entry.title}
-              </Link>
+              {entry.href ? (
+                <Link href={entry.href} className="underline-offset-4 hover:underline">
+                  {entry.title}
+                </Link>
+              ) : (
+                entry.title
+              )}
             </h2>
             {entry.html ? (
               <div className={PROSE} dangerouslySetInnerHTML={{ __html: entry.html }} />
@@ -128,7 +134,7 @@ export function StreamCard({ entry, isHighlighted }: StreamCardProps) {
           width={1280}
           height={960}
           sizes="(max-width: 700px) 100vw, 640px"
-          unoptimized={entry.image.startsWith('http')}
+          unoptimized={isUnoptimized(entry.image)}
           className="mt-3.5 max-h-[32rem] w-full cursor-zoom-in rounded-lg object-cover"
         />
       )}
@@ -136,7 +142,9 @@ export function StreamCard({ entry, isHighlighted }: StreamCardProps) {
 
       <div className="mt-1.5 flex items-center justify-between gap-4 text-[0.9375rem] text-muted-foreground">
         <time dateTime={entry.date}>{entry.formattedDate}</time>
-        <ShareButton title={entry.title || entry.text.slice(0, 100) || 'Yusuf Bozan'} url={`/#${entry.id}`} />
+        {!isPrivate && (
+          <ShareButton title={entry.title || entry.text.slice(0, 100) || 'Yusuf Bozan'} url={`/#${entry.id}`} />
+        )}
       </div>
     </article>
   );
