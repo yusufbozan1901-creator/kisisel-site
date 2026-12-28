@@ -14,7 +14,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { title: 'Raf', href: '/rafim' },
   { title: 'Videolar', href: '/videolar' },
   { title: 'Yazılar', href: '/blog' },
-  { title: 'Hakkımda', href: '/about' },
+  { title: 'Profil', href: '/profil' },
 ] as const;
 
 export const SOCIAL_LINKS: readonly SocialLink[] = [] as const;

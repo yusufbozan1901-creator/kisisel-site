@@ -373,6 +373,68 @@ content:
         options:
           media: gorseller
 
+      # Edited in the site's own panel; listed so that this one keeps them
+      - name: headline
+        type: string
+        hidden: true
+
+      - name: education
+        type: object
+        list: true
+        hidden: true
+        fields:
+          - name: title
+            type: string
+          - name: place
+            type: string
+          - name: period
+            type: string
+          - name: text
+            type: string
+
+      - name: experience
+        type: object
+        list: true
+        hidden: true
+        fields:
+          - name: title
+            type: string
+          - name: place
+            type: string
+          - name: period
+            type: string
+          - name: text
+            type: string
+
+      - name: achievements
+        type: object
+        list: true
+        hidden: true
+        fields:
+          - name: title
+            type: string
+          - name: place
+            type: string
+          - name: period
+            type: string
+          - name: text
+            type: string
+
+      - name: skills
+        type: string
+        list: true
+        hidden: true
+
+      - name: languages
+        type: string
+        list: true
+        hidden: true
+
+      - name: interests
+        type: string
+        list: true
+        hidden: true
+
       - name: avatar
         label: Profil Fotoğrafı
         type: image

@@ -82,6 +82,16 @@ export const PostInputSchema = z.object({
   body: text,
 });
 
+const ResumeEntryInputSchema = z.object({
+  title: line,
+  place: line,
+  period: line,
+  text: z.string().trim().max(5000),
+});
+const resumeList = z.array(ResumeEntryInputSchema).max(100);
+/** Separated by commas in the form, saved as a list */
+const words = z.string().trim().max(2000);
+
 export const SettingsInputSchema = z.object({
   kind: z.literal('settings'),
   nowSha: sha,
@@ -94,6 +104,13 @@ export const SettingsInputSchema = z.object({
   quote: z.string().trim().max(2000),
   quoteBy: line,
   bio: text,
+  headline: line,
+  education: resumeList,
+  experience: resumeList,
+  achievements: resumeList,
+  skills: words,
+  languages: words,
+  interests: words,
   avatar: line,
   location: line,
   social: z.record(z.enum(SOCIAL_PLATFORMS), line),
@@ -120,6 +137,7 @@ export type NoteInput = z.infer<typeof NoteInputSchema>;
 export type VideoInput = z.infer<typeof VideoInputSchema>;
 export type PostInput = z.infer<typeof PostInputSchema>;
 export type SettingsInput = z.infer<typeof SettingsInputSchema>;
+export type ResumeEntryInput = z.infer<typeof ResumeEntryInputSchema>;
 export type EntryInput = z.infer<typeof EntryInputSchema>;
 export type ImageUpload = z.infer<typeof ImageUploadSchema>;
 

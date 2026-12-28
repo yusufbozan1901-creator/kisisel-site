@@ -19,6 +19,7 @@ import {
   EpisodeForm,
   NoteForm,
   PostForm,
+  ProfileForm,
   SettingsForm,
   ShelfForm,
   VideoForm,
@@ -245,10 +246,19 @@ function HomeScreen({ data }: { readonly data: PanelData }) {
       <h2>Sitenin geneli</h2>
       <div className="panel-row">
         <div className="panel-row-text">
-          <b>Ana sayfa ve profil</b>
-          <span className="panel-hint">Şu sıralar, hakkında yazısı, sosyal medya</span>
+          <b>Profilin</b>
+          <span className="panel-hint">Fotoğraf, eğitim, deneyim, beceriler, sosyal medya</span>
         </div>
-        <a className="panel-button" href={linkTo('ayarlar')} aria-label="Ana sayfa ve profil: düzenle">
+        <a className="panel-button" href={linkTo('profil')} aria-label="Profilin: düzenle">
+          Düzenle
+        </a>
+      </div>
+      <div className="panel-row">
+        <div className="panel-row-text">
+          <b>Ana sayfa</b>
+          <span className="panel-hint">Şu sıralar, bir söz, giriş yazısı</span>
+        </div>
+        <a className="panel-button" href={linkTo('ayarlar')} aria-label="Ana sayfa: düzenle">
           Düzenle
         </a>
       </div>
@@ -380,6 +390,7 @@ export function PanelApp({ initialData }: { readonly initialData: PanelData }) {
         return <PostForm key={key} initial={initial} {...shared} />;
       }
     }
+    if (screen === 'profil') return <ProfileForm key={key} initial={data.settings} back={HOME} onSave={save} />;
     if (screen === 'ayarlar') return <SettingsForm key={key} initial={data.settings} back={HOME} onSave={save} />;
 
     const entry = [...data.shelf, ...data.notes, ...data.videos, ...data.posts].find(({ file }) => file.path === target);

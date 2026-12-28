@@ -19,8 +19,11 @@ const nextConfig = {
       },
     ],
   },
-  // The stream moved to the home page; browsers keep the #anchor of old links
-  redirects: async () => [{ source: '/akis', destination: '/', permanent: true }],
+  // Pages that moved; browsers keep the #anchor of old links
+  redirects: async () => [
+    { source: '/akis', destination: '/', permanent: true },
+    { source: '/about', destination: '/profil', permanent: true },
+  ],
   headers: async () => [
     {
       source: '/(.*)',

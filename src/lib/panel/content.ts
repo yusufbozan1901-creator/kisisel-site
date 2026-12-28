@@ -15,6 +15,7 @@ import {
   type PanelData,
   type PostInput,
   type Saved,
+  type ResumeEntryInput,
   type SettingsInput,
   type ShelfInput,
   type VideoInput,
@@ -155,6 +156,16 @@ function socialUrl(value: unknown): string {
   return str(value);
 }
 
+function toResumeList(value: unknown): ResumeEntryInput[] {
+  return (Array.isArray(value) ? value : [])
+    .filter(isObject)
+    .map((entry) => ({ title: str(entry.title), place: str(entry.place), period: str(entry.period), text: str(entry.text) }));
+}
+
+const joinWords = (value: unknown) => (Array.isArray(value) ? value.map(str).filter(Boolean).join(', ') : '');
+const splitWords = (value: string) => [...new Set(value.split(/[,\n]/).map((word) => word.trim()).filter(Boolean))];
+const withTitle = (entries: readonly ResumeEntryInput[]) => entries.filter(({ title }) => title);
+
 async function readSettings(snapshot: Snapshot): Promise<SettingsInput> {
   const [now, profile] = await Promise.all([readJson(snapshot, NOW_PATH), readJson(snapshot, PROFILE_PATH)]);
   const focus = isObject(now.data.focus) ? now.data.focus : {};
@@ -172,6 +183,13 @@ async function readSettings(snapshot: Snapshot): Promise<SettingsInput> {
     quote: str(thought.quote),
     quoteBy: str(thought.context),
     bio: str(profile.data.bio),
+    headline: str(profile.data.headline),
+    education: toResumeList(profile.data.education),
+    experience: toResumeList(profile.data.experience),
+    achievements: toResumeList(profile.data.achievements),
+    skills: joinWords(profile.data.skills),
+    languages: joinWords(profile.data.languages),
+    interests: joinWords(profile.data.interests),
     avatar: str(profile.data.avatar),
     location: str(profile.data.location),
     social: Object.fromEntries(SOCIAL_PLATFORMS.map((name) => [name, socialUrl(social[name])])),
@@ -327,6 +345,13 @@ async function settingsChanges(snapshot: Snapshot, input: SettingsInput): Promis
     location: input.location,
     avatar: input.avatar,
     bio: input.bio.replace(/\r\n/g, '\n').trim(),
+    headline: input.headline,
+    education: withTitle(input.education),
+    experience: withTitle(input.experience),
+    achievements: withTitle(input.achievements),
+    skills: splitWords(input.skills),
+    languages: splitWords(input.languages),
+    interests: splitWords(input.interests),
     social: { ...social, ...input.social },
   };
   return [

@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import type { ResumeEntryInput } from '@/lib/panel/types';
 import { previewUrl, type PendingImages } from './images';
 
 const RAW_FILES = 'https://raw.githubusercontent.com/yusufbozan1901-creator/kisisel-site/main/public';
@@ -245,5 +246,101 @@ export function ImageField({ label, value, onChange, images, onError }: ImageFie
         <input ref={file} type="file" accept="image/*" hidden onChange={choose} />
       </div>
     </div>
+  );
+}
+
+interface ResumeFieldProps {
+  readonly heading: string;
+  /** What one entry is called, in lower case: "okul" */
+  readonly name: string;
+  readonly titleLabel: string;
+  readonly placeLabel: string;
+  readonly entries: readonly ResumeEntryInput[];
+  readonly onChange: (entries: ResumeEntryInput[]) => void;
+}
+
+/** A résumé section: a list of rows, one of them open for editing. */
+export function ResumeField({ heading, name, titleLabel, placeLabel, entries, onChange }: ResumeFieldProps) {
+  const [openIndex, setOpenIndex] = React.useState(-1);
+
+  const update = (index: number, changes: Partial<ResumeEntryInput>) =>
+    onChange(entries.map((entry, i) => (i === index ? { ...entry, ...changes } : entry)));
+
+  const moveUp = (index: number) => {
+    const next = [...entries];
+    next.splice(index - 1, 0, ...next.splice(index, 1));
+    onChange(next);
+    setOpenIndex(index - 1);
+  };
+
+  return (
+    <section aria-label={heading}>
+      <h2>{heading}</h2>
+      {entries.map((entry, index) =>
+        index === openIndex ? (
+          <div key={index} className="panel-entry">
+            <TextField label={titleLabel} value={entry.title} onChange={(title) => update(index, { title })} />
+            <TextField label={placeLabel} value={entry.place} onChange={(place) => update(index, { place })} />
+            <TextField
+              label="Ne zaman?"
+              value={entry.period}
+              placeholder="Örneğin 2023 - 2027"
+              onChange={(period) => update(index, { period })}
+            />
+            <TextField
+              label="Açıklama (istersen)"
+              value={entry.text}
+              multiline
+              onChange={(text) => update(index, { text })}
+            />
+            <div className="panel-meta">
+              <button type="button" className="panel-button" onClick={() => setOpenIndex(-1)}>
+                Tamam
+              </button>
+              {index > 0 && (
+                <button type="button" className="panel-link" onClick={() => moveUp(index)}>
+                  Yukarı al
+                </button>
+              )}
+              <button
+                type="button"
+                className="panel-link"
+                onClick={() => {
+                  onChange(entries.filter((_, i) => i !== index));
+                  setOpenIndex(-1);
+                }}
+              >
+                Kaldır
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div key={index} className="panel-row">
+            <div className="panel-row-text">
+              <b>{entry.title || 'Adsız'}</b>
+              <span className="panel-hint">{[entry.place, entry.period].filter(Boolean).join(', ')}</span>
+            </div>
+            <button
+              type="button"
+              className="panel-button"
+              aria-label={`${entry.title || 'Adsız'}: düzenle`}
+              onClick={() => setOpenIndex(index)}
+            >
+              Düzenle
+            </button>
+          </div>
+        )
+      )}
+      <button
+        type="button"
+        className="panel-button panel-entry-add"
+        onClick={() => {
+          onChange([{ title: '', place: '', period: '', text: '' }, ...entries]);
+          setOpenIndex(0);
+        }}
+      >
+        + {name.charAt(0).toLocaleUpperCase('tr') + name.slice(1)} ekle
+      </button>
+    </section>
   );
 }

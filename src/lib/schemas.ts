@@ -209,6 +209,19 @@ export const VideoItemSchema = z.object({
 
 export type VideoItem = z.infer<typeof VideoItemSchema>;
 
+/** One line of the résumé: a school, a job, an achievement */
+export const ResumeEntrySchema = z.object({
+  title: z.string().trim().default(''),
+  place: z.string().trim().default(''),
+  period: z.string().trim().default(''),
+  text: z.string().trim().default(''),
+});
+
+export type ResumeEntry = z.infer<typeof ResumeEntrySchema>;
+
+const resumeList = z.array(ResumeEntrySchema).default([]).catch([]);
+const wordList = z.array(z.string().trim()).default([]).catch([]);
+
 /**
  * Zod schema for Profile & Social settings
  */
@@ -219,6 +232,14 @@ export const ProfileSchema = z.object({
   location: z.string().trim().optional().default(''),
   avatar: z.string().trim().optional().default(''),
   bio: z.string().default(''),
+  /** One sentence under the name */
+  headline: z.string().trim().default('').catch(''),
+  education: resumeList,
+  experience: resumeList,
+  achievements: resumeList,
+  skills: wordList,
+  languages: wordList,
+  interests: wordList,
   social: z
     .object({
       twitter: z.union([z.object({ active: z.boolean().optional(), url: z.string().optional() }), z.string()]).optional(),

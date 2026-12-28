@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { marked } from 'marked';
-import { ProfileSchema } from './schemas';
+import { ProfileSchema, type ResumeEntry } from './schemas';
 import { dropNulls } from './utils';
 
 export interface SocialPlatformConfig {
@@ -40,6 +40,13 @@ export interface ProfileData {
   readonly avatar?: string;
   readonly bio: string;
   readonly bioHtml?: string;
+  readonly headline?: string;
+  readonly education?: readonly ResumeEntry[];
+  readonly experience?: readonly ResumeEntry[];
+  readonly achievements?: readonly ResumeEntry[];
+  readonly skills?: readonly string[];
+  readonly languages?: readonly string[];
+  readonly interests?: readonly string[];
   readonly social?: SocialLinksObject;
   readonly customLinks?: readonly CustomSocialLink[];
 }
@@ -87,7 +94,7 @@ export async function getProfileData(): Promise<ProfileData> {
     const title = data.title?.trim() || DEFAULT_PROFILE.title;
     const location = (data as { location?: string }).location?.trim() || undefined;
     const avatar = data.avatar?.trim() || undefined;
-    const bio = data.bio?.trim() || DEFAULT_PROFILE.bio;
+    const bio = data.bio?.trim() ?? DEFAULT_PROFILE.bio;
 
     // Configure marked for safe HTML conversion of bio
     marked.use({ gfm: true, breaks: true });
@@ -101,6 +108,13 @@ export async function getProfileData(): Promise<ProfileData> {
       avatar,
       bio,
       bioHtml,
+      headline: data.headline,
+      education: data.education,
+      experience: data.experience,
+      achievements: data.achievements,
+      skills: data.skills,
+      languages: data.languages,
+      interests: data.interests,
       social: (data.social as SocialLinksObject) || DEFAULT_PROFILE.social,
       customLinks: (data.customLinks as CustomSocialLink[]) || [],
     };

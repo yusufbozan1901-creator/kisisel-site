@@ -15,7 +15,7 @@ import {
   type VideoInput,
 } from '@/lib/panel/types';
 import { normalizeForMatch } from '@/lib/utils';
-import { ChoiceField, ImageField, RatingField, TextField, WritingField } from './fields';
+import { ChoiceField, ImageField, RatingField, ResumeField, TextField, WritingField } from './fields';
 import { usePendingImages, type PendingImages } from './images';
 import { setUnsaved } from './navigation';
 
@@ -465,16 +465,87 @@ const SOCIAL_LABELS = {
   linkedin: 'LinkedIn',
 } as const;
 
-export function SettingsForm({ initial, back, onSave }: FormProps<SettingsInput>) {
+const RESUME_SECTIONS = [
+  { key: 'education', heading: 'Eğitim', name: 'okul', title: 'Okulun adı', place: 'Bölüm ya da alan' },
+  { key: 'experience', heading: 'Deneyim', name: 'deneyim', title: 'Ne yaptın?', place: 'Nerede?' },
+  { key: 'achievements', heading: 'Başarılar ve sertifikalar', name: 'başarı', title: 'Adı', place: 'Kimden, nereden?' },
+] as const;
+
+export function ProfileForm({ initial, back, onSave }: FormProps<SettingsInput>) {
   const { draft, set, images, setError, frame } = useForm(initial, {
+    back,
+    check: (value) => {
+      const unnamed = RESUME_SECTIONS.find(({ key }) =>
+        value[key].some(({ title, place, period, text }) => !title.trim() && (place + period + text).trim())
+      );
+      return unnamed ? `${unnamed.heading} bölümünde "${unnamed.title}" alanı boş kalmış.` : null;
+    },
+    save: (value, uploads) => onSave(value, uploads, back),
+  });
+  return frame(
+    'Profilin',
+    <>
+      <p className="panel-hint">
+        Bu sayfayı herkes görebilir; telefon, adres gibi bilgileri yazma. Boş bıraktığın bölümler sitede görünmez.
+      </p>
+      <ImageField
+        label="Profil fotoğrafı"
+        value={draft.avatar}
+        images={images}
+        onError={setError}
+        onChange={(avatar) => set({ avatar })}
+      />
+      <TextField
+        label="Seni anlatan tek cümle"
+        value={draft.headline}
+        hint="Adının hemen altında görünür."
+        onChange={(headline) => set({ headline })}
+      />
+      <TextField label="Şehir" value={draft.location} onChange={(location) => set({ location })} />
+      {RESUME_SECTIONS.map(({ key, heading, name, title, place }) => (
+        <ResumeField
+          key={key}
+          heading={heading}
+          name={name}
+          titleLabel={title}
+          placeLabel={place}
+          entries={draft[key]}
+          onChange={(entries) => set({ [key]: entries })}
+        />
+      ))}
+      <h2>Kısa listeler</h2>
+      <p className="panel-hint">Aralarına virgül koy.</p>
+      <TextField label="Beceriler" value={draft.skills} onChange={(skills) => set({ skills })} />
+      <TextField label="Diller" value={draft.languages} onChange={(languages) => set({ languages })} />
+      <TextField label="İlgi alanları" value={draft.interests} onChange={(interests) => set({ interests })} />
+      <h2>Hakkında</h2>
+      <WritingField label="Kendini anlat" value={draft.bio} onChange={(bio) => set({ bio })} />
+      <h2>Sosyal medya</h2>
+      {(Object.keys(SOCIAL_LABELS) as (keyof typeof SOCIAL_LABELS)[]).map((name) => (
+        <TextField
+          key={name}
+          label={SOCIAL_LABELS[name]}
+          value={draft.social[name] ?? ''}
+          inputMode="url"
+          placeholder="Profil adresin"
+          onChange={(value) => set({ social: { ...draft.social, [name]: value } })}
+        />
+      ))}
+    </>
+  );
+}
+
+export function SettingsForm({ initial, back, onSave }: FormProps<SettingsInput>) {
+  const { draft, set, frame } = useForm(initial, {
     back,
     save: (value, uploads) => onSave(value, uploads, back),
   });
   return frame(
-    'Ana sayfa ve profil',
+    'Ana sayfa',
     <>
       <p className="panel-hint">Boş bıraktığın bölümler sitede görünmez.</p>
       <h2>Şu sıralar</h2>
+      <p className="panel-hint">Profilinde de görünür.</p>
       <TextField label="Neyle uğraşıyorsun?" value={draft.focusTitle} onChange={(focusTitle) => set({ focusTitle })} />
       <TextField
         label="Kısa açıklama"
@@ -499,27 +570,6 @@ export function SettingsForm({ initial, back, onSave }: FormProps<SettingsInput>
         multiline
         onChange={(heroDescription) => set({ heroDescription })}
       />
-      <h2>Hakkında</h2>
-      <WritingField label="Kendini anlat" value={draft.bio} onChange={(bio) => set({ bio })} />
-      <ImageField
-        label="Profil fotoğrafı"
-        value={draft.avatar}
-        images={images}
-        onError={setError}
-        onChange={(avatar) => set({ avatar })}
-      />
-      <TextField label="Şehir" value={draft.location} onChange={(location) => set({ location })} />
-      <h2>Sosyal medya</h2>
-      {(Object.keys(SOCIAL_LABELS) as (keyof typeof SOCIAL_LABELS)[]).map((name) => (
-        <TextField
-          key={name}
-          label={SOCIAL_LABELS[name]}
-          value={draft.social[name] ?? ''}
-          inputMode="url"
-          placeholder="Profil adresin"
-          onChange={(value) => set({ social: { ...draft.social, [name]: value } })}
-        />
-      ))}
     </>
   );
 }
