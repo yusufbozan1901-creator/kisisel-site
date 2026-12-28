@@ -348,10 +348,18 @@ content:
             type: string
             description: "İlerleme oranı veya sayfa sayısı (örn. s. 84 / 176)."
 
+      - name: date
+        label: Rafa Eklenme Tarihi
+        type: date
+        description: "Eserin rafa eklendiği tarih. 'En Yeni' sıralaması buna göre yapılır."
+        options:
+          time: true
+        required: true
+
       - name: updatedAt
         label: Son Durum Zamanı
         type: string
-        description: "Raftaki durumun güncellenme zamanı (örn. Dün, Bugün veya tarih)."
+        description: "Kartta görünecek özel zaman notu (isteğe bağlı). Boş bırakılırsa eklenme tarihi gösterilir."
 
   # 5. Videolar
   - name: videolar

@@ -169,7 +169,7 @@ export function ShelfShowcase({ items }: ShelfShowcaseProps) {
                 ) : null}
 
                 <div className="pt-4 border-t border-border flex items-center justify-between text-xs font-mono text-muted-foreground">
-                  <span>Güncelleme: {selectedItem.updatedAt}</span>
+                  <span>{selectedItem.updatedAt ? `Güncelleme: ${selectedItem.updatedAt}` : ''}</span>
                   <span>Kişisel Arşiv</span>
                 </div>
               </div>

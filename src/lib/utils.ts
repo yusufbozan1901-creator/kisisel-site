@@ -9,6 +9,15 @@ export function cn(...inputs: ClassValue[]): string {
 }
 
 /**
+ * Normalizes text for case-insensitive Turkish matching.
+ * `'İ'.toLowerCase()` yields "i" + U+0307 (combining dot), so "İzleniyor" would never
+ * match "izle". The dot is stripped and "ı" is folded into "i" (SAPLANTI = saplantı).
+ */
+export function normalizeForMatch(text: string): string {
+  return text.toLowerCase().replace(/\u0307/g, '').replace(/ı/g, 'i').trim();
+}
+
+/**
  * Formats ISO date string to localized readable Turkish string in Turkey timezone.
  */
 export function formatDate(dateString: string): string {

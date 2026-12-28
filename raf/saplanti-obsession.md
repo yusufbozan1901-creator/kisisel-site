@@ -8,6 +8,7 @@ category:
   - Korku
 poster: /gorseller/3ec854e6af4ade99ff0d51c8234f9d60.webp
 year: "2026"
+date: 2026-11-17T00:20
 ---
 *Obsession* filmini dışarıdan bakınca "takıntılı ve korkunç bir kadının hikayesi" gibi okuyoruz ama bana kalırsa film aslında **"efendi" maskesinin arkasına saklanan korkak bir erkeğin** anatomisini çıkarıyor.
 
