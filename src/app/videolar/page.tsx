@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Comments } from '@/components/comments/comments';
 import { PageBand } from '@/components/common/page-band';
 import { Container } from '@/components/ui/container';
 import { getAllVideos } from '@/lib/videos';
@@ -33,6 +34,7 @@ export default async function VideolarPage() {
                 <h2 className="mt-3 text-xl font-bold leading-tight tracking-tight [overflow-wrap:anywhere]">{video.title}</h2>
                 {video.description && <p className="mt-1.5 whitespace-pre-line">{video.description}</p>}
                 {video.formattedDate && <p className="mt-1.5 text-[0.9375rem] text-muted-foreground">{video.formattedDate}</p>}
+                <Comments target={`videolar/${video.slug}`} title={video.title} />
               </article>
             ))}
           </div>

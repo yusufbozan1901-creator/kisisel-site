@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { Comments } from '@/components/comments/comments';
 import { PageBand } from '@/components/common/page-band';
 import { ImageLightbox } from '@/components/mdx/image-lightbox';
 import { PostContentRenderer } from '@/components/mdx/post-content-renderer';
@@ -29,6 +30,7 @@ export default async function FriendPostPage({ params }: { readonly params: Prom
               <img src={post.image} alt="" className="mb-8 max-h-[500px] w-full cursor-zoom-in rounded-lg object-cover" />
             )}
             <PostContentRenderer htmlContent={post.htmlContent || ''} />
+            <Comments target={`ozel/yazilar/${post.slug}`} title={post.title} className="mt-8" />
           </div>
         </Container>
       </article>

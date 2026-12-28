@@ -1,5 +1,6 @@
 import { randomUUID } from 'crypto';
 import matter from 'gray-matter';
+import { deleteCommentsOf, listAllComments } from '../friends/comments';
 import {
   deletePrivateEntry,
   listPrivateEntries,
@@ -26,6 +27,7 @@ import {
   type EntryInput,
   type ImageUpload,
   type NoteInput,
+  type OwnerComment,
   type PanelData,
   type PostInput,
   type Saved,
@@ -231,17 +233,27 @@ async function readPrivate(): Promise<RawFile[]> {
   }
 }
 
+async function readComments(): Promise<OwnerComment[]> {
+  if (!isMembersEnabled()) return [];
+  return listAllComments().catch((error) => {
+    console.error('Panel comments:', error);
+    return [];
+  });
+}
+
 async function toPanelData(snapshot: Snapshot): Promise<PanelData> {
-  const [ownRaf, ownAkis, ownVideolar, ownYazilar, settings, secret] = await Promise.all([
+  const [ownRaf, ownAkis, ownVideolar, ownYazilar, settings, secret, comments] = await Promise.all([
     readFolder(snapshot, 'raf'),
     readFolder(snapshot, 'akis'),
     readFolder(snapshot, 'videolar'),
     readFolder(snapshot, 'yazilar'),
     readSettings(snapshot),
     readPrivate(),
+    readComments(),
   ]);
   const secretIn = (folder: string) => secret.filter(({ file }) => file.path.startsWith(`${PRIVATE_PREFIX}${folder}/`));
   return {
+    comments,
     shelf: newestFirst([...ownRaf, ...secretIn('raf')].map(toShelfEntry)),
     notes: newestFirst([...ownAkis, ...secretIn('akis')].map(toNoteEntry)),
     videos: newestFirst([...ownVideolar, ...secretIn('videolar')].map(toVideoEntry)),
@@ -457,12 +469,13 @@ async function publishPrivate(snapshot: Snapshot, rawInput: ContentInput, upload
   const { data } = parseFrontmatter(current);
 
   const name = input.kind === 'note' ? now.slice(0, 16).replace(/[T:]/g, '-') : turkishSlugify(input.title);
+  const publicPath = freePath(snapshot, FOLDERS[input.kind], name, 'md');
   changes.push({
-    path: freePath(snapshot, FOLDERS[input.kind], name, 'md'),
+    path: publicPath,
     content: serializeEntry(data, withDates(input, data, now)),
   });
   const next = await commitChanges(snapshot, changes, `Panel: ${input.kind === 'note' ? 'not' : input.title} eklendi`);
-  await deletePrivateEntry(file.path).catch((error) => {
+  await deletePrivateEntry(file.path, publicPath).catch((error) => {
     console.error('Panel private entries:', error);
     throw new PanelError('Herkese açıldı, ama arkadaşlarına özel kopyası silinemedi. Sayfayı yenileyip o kopyayı sil.');
   });
@@ -512,5 +525,10 @@ export async function deleteEntry(file: { path: string; sha: string }): Promise<
     return toPanelData(snapshot);
   }
   assertUnchanged(snapshot, file.path, file.sha);
-  return toPanelData(await commitChanges(snapshot, [{ path: file.path, content: null }], `Panel: ${file.path} silindi`));
+  const next = await commitChanges(snapshot, [{ path: file.path, content: null }], `Panel: ${file.path} silindi`);
+  if (isMembersEnabled()) {
+    // Left over comments are only seen in the panel, so this must not stop the deletion
+    await deleteCommentsOf(file.path.replace(/\.md$/, '')).catch((error) => console.error('Panel comments:', error));
+  }
+  return toPanelData(next);
 }

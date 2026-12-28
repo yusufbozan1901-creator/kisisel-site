@@ -56,8 +56,25 @@ export function writePrivateEntry(
   });
 }
 
-export async function deletePrivateEntry(path: string): Promise<void> {
-  await query('DELETE FROM private_entries WHERE path = $1', [path]);
+const refOf = (path: string) => path.replace(/\.md$/, '');
+
+/** Deletes an entry and its comments. When it moved to a public file, its comments go along. */
+export function deletePrivateEntry(path: string, movedTo?: string): Promise<void> {
+  return transaction(async (client) => {
+    if (movedTo) {
+      await client.query(
+        `UPDATE comments SET target = $2 || substr(target, length($1) + 1) WHERE split_part(target, '#', 1) = $1`,
+        [refOf(path), refOf(movedTo)]
+      );
+      await client.query(
+        `UPDATE comments SET quote_ref = $2 || substr(quote_ref, length($1) + 1) WHERE split_part(quote_ref, '#', 1) = $1`,
+        [refOf(path), refOf(movedTo)]
+      );
+    } else {
+      await client.query("DELETE FROM comments WHERE split_part(target, '#', 1) = $1", [refOf(path)]);
+    }
+    await client.query('DELETE FROM private_entries WHERE path = $1', [path]);
+  });
 }
 
 export function listPrivateImages(path: string): Promise<PrivateImage[]> {

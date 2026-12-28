@@ -23,7 +23,8 @@ export default async function RegisterPage() {
       <Container className="py-9 sm:py-12">
         <RegisterForm />
         <p className="mt-7 max-w-md text-[0.9375rem] text-muted-foreground">
-          Burada yazdıkların yalnızca seni tanıyıp onaylamam için saklanır, kimseyle paylaşılmaz. Şifreni ben de göremem.
+          Burada yazdıkların yalnızca seni tanıyıp onaylamam için saklanır. Yorum yazarsan adını ve yorumunu
+          onayladığım diğer arkadaşlarım da görür. Şifreni ben de göremem.
           Hesabını istediğin zaman kendin silebilirsin.
         </p>
         <p className="mt-4">

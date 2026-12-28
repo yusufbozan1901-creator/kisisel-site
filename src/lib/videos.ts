@@ -3,7 +3,7 @@ import path from 'path';
 import { parseFrontmatter } from './frontmatter';
 import { marked } from 'marked';
 import { VideoItemSchema, type VideoItem } from './schemas';
-import { formatThoughtDate } from './thoughts';
+import { formatThoughtDate } from './utils';
 import { resolveTurkishDate } from './date-resolver';
 
 const VIDEOS_DIRECTORY = path.join(process.cwd(), 'videolar');

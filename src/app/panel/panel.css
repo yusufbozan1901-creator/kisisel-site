@@ -77,6 +77,7 @@ textarea.panel-long { min-height: 50vh; }
 .panel-request { flex-wrap: wrap; }
 .panel-request .panel-row-text { flex-basis: 180px; }
 .panel-quote-text { overflow-wrap: anywhere; }
+.panel-comment-text { margin: 4px 0; white-space: pre-line; }
 .panel-friend { padding: 14px 0; border-bottom: 1px solid var(--p-line); }
 .panel-friend b, .panel-friend .panel-hint { display: block; overflow-wrap: anywhere; }
 .panel-friend .panel-meta { flex-wrap: wrap; margin-top: 8px; }

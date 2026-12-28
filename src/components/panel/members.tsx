@@ -137,7 +137,7 @@ export function MembersScreen({ back, ...props }: MembersProps & { readonly back
                 className="panel-link"
                 disabled={busyId !== ''}
                 aria-label={`${member.name}: sil`}
-                onClick={() => run('delete', member, `${member.name} tamamen silinsin mi? Girmek isterse yeniden istek göndermesi gerekir.`)}
+                onClick={() => run('delete', member, `${member.name} yorumlarıyla birlikte tamamen silinsin mi? Girmek isterse yeniden istek göndermesi gerekir.`)}
               >
                 Sil
               </button>

@@ -3,16 +3,21 @@ import { requireFriend } from '../members/session';
 import { parsePost, renderPost, type Post } from '../posts';
 import type { ShelfItem } from '../schemas';
 import { parseShelfItem } from '../shelf';
-import { getPublicSources, toShares, toStream, type StreamEntry } from '../stream';
-import { parseThought } from '../thoughts';
+import { getPublicSources, toShares, toStream, type Share, type StreamEntry } from '../stream';
+import { parseThought, type Thought } from '../thoughts';
 import { parseVideo } from '../videos';
 import { listPrivateEntries, readPrivateEntry } from './store';
 
 const pathOf = (folder: string, slug: string) => `ozel/${folder}/${slug}.md`;
 
-/** Everything shared with friends only, newest first. */
-export async function getFriendStream(): Promise<StreamEntry[]> {
-  await requireFriend();
+interface FriendShares {
+  /** Shared with friends only */
+  readonly own: readonly Share[];
+  readonly everyone: readonly Share[];
+  readonly thoughts: readonly Thought[];
+}
+
+async function loadShares(): Promise<FriendShares> {
   const [entries, publicSources] = await Promise.all([listPrivateEntries(), getPublicSources()]);
   const read = <T>(folder: string, parse: (slug: string, text: string, fullPath: string) => T): T[] =>
     entries
@@ -28,8 +33,21 @@ export async function getFriendStream(): Promise<StreamEntry[]> {
 
   // There is no other list of these works, so each one is always shown
   const shares = toShares({ thoughts, shelf: works.map((item) => ({ ...item, feed: true })), videos, posts: read('yazilar', parsePost) });
-  const own = shares.map(({ entry, hidden }) => ({ hidden, entry: { ...entry, href: friendHref(entry) } }));
-  return toStream(own, thoughts, toShares(publicSources));
+  const own = shares.map(({ entry, hidden }) => ({ hidden, entry: { ...entry, ref: `ozel/${entry.ref}`, href: friendHref(entry) } }));
+  return { own, thoughts, everyone: toShares(publicSources) };
+}
+
+/** Everything shared with friends only, newest first. */
+export async function getFriendStream(): Promise<StreamEntry[]> {
+  await requireFriend();
+  const { own, everyone, thoughts } = await loadShares();
+  return toStream(own, thoughts, everyone);
+}
+
+/** Everything a friend can see, public shares included. The caller must have checked the visitor. */
+export async function getFriendShares(): Promise<Share[]> {
+  const { own, everyone } = await loadShares();
+  return [...own, ...everyone];
 }
 
 function friendHref({ kind, href }: StreamEntry): string {

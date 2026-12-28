@@ -13,6 +13,8 @@ import {
   isValidSession,
   recordFailure,
 } from '@/lib/panel/auth';
+import { deleteComment, listAllComments, markCommentsSeen, replyToComment } from '@/lib/friends/comments';
+import { MAX_COMMENT_LENGTH } from '@/lib/friends/limits';
 import { isMembersEnabled } from '@/lib/members/db';
 import {
   clearAttempts,
@@ -25,7 +27,13 @@ import {
 } from '@/lib/members/members';
 import { deleteEntry, saveEntry } from '@/lib/panel/content';
 import { PanelError } from '@/lib/panel/github';
-import { EntryInputSchema, ImageUploadSchema, type PanelData, type PanelResult } from '@/lib/panel/types';
+import {
+  EntryInputSchema,
+  ImageUploadSchema,
+  type OwnerComment,
+  type PanelData,
+  type PanelResult,
+} from '@/lib/panel/types';
 
 const DeleteSchema = z.object({
   path: z.string().regex(/^(ozel\/)?(raf|akis|videolar|yazilar)\/[^/\\]+\.md$/),
@@ -131,6 +139,40 @@ export async function memberAction(operation: unknown, id: unknown): Promise<Mem
     return { ok: true, members: await listMembers(), token };
   } catch (error) {
     console.error('Panel members:', error);
+    return { ok: false, error: 'İşlem yapılamadı. Tekrar dene.' };
+  }
+}
+
+const CommentOperationSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('reply'), id: z.string().uuid(), text: z.string().trim().min(1).max(MAX_COMMENT_LENGTH) }),
+  z.object({ kind: z.literal('delete'), id: z.string().uuid() }),
+  z.object({ kind: z.literal('seen'), ids: z.array(z.string().uuid()).max(500) }),
+]);
+export type CommentOperation = z.infer<typeof CommentOperationSchema>;
+
+export type CommentsResult =
+  | { readonly ok: true; readonly comments: readonly OwnerComment[] }
+  | { readonly ok: false; readonly error: string };
+
+export async function commentAction(input: unknown): Promise<CommentsResult> {
+  if (!(await hasSession())) return { ok: false, error: 'Oturumun kapanmış. Sayfayı yenile ve tekrar gir.' };
+  const operation = CommentOperationSchema.safeParse(input);
+  if (!operation.success || !isMembersEnabled()) return { ok: false, error: 'Bu işlem yapılamadı. Yanıtın çok uzun olabilir.' };
+  try {
+    switch (operation.data.kind) {
+      case 'reply':
+        if (!(await replyToComment(operation.data.id, operation.data.text))) return { ok: false, error: 'Bu yorum silinmiş.' };
+        break;
+      case 'delete':
+        await deleteComment(operation.data.id);
+        break;
+      case 'seen':
+        await markCommentsSeen(operation.data.ids);
+        break;
+    }
+    return { ok: true, comments: await listAllComments() };
+  } catch (error) {
+    console.error('Panel comments:', error);
     return { ok: false, error: 'İşlem yapılamadı. Tekrar dene.' };
   }
 }

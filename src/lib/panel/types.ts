@@ -16,6 +16,23 @@ export const PENDING_PREFIX = 'panel-gorsel:';
 export const PRIVATE_PREFIX = 'ozel/';
 export const isPrivatePath = (path: string) => path.startsWith(PRIVATE_PREFIX);
 
+/** A comment as the owner sees it in the panel */
+export interface OwnerComment {
+  readonly id: string;
+  /** The share it is about, e.g. "raf/the-mentalist#2x8" */
+  readonly target: string;
+  readonly author: string;
+  readonly isOwner: boolean;
+  readonly isNew: boolean;
+  /** ISO date */
+  readonly date: string;
+  readonly text: string;
+  /** The share it quotes, or empty */
+  readonly quoteRef: string;
+  /** The comment it quotes, or empty */
+  readonly quotedComment: string;
+}
+
 export const AUDIENCES = ['everyone', 'friends'] as const;
 const audience = z.enum(AUDIENCES);
 
@@ -159,6 +176,7 @@ export type Saved<T extends { file: unknown }> = Omit<T, 'file'> & {
 };
 
 export interface PanelData {
+  readonly comments: readonly OwnerComment[];
   readonly shelf: readonly Saved<ShelfInput>[];
   readonly notes: readonly Saved<NoteInput>[];
   readonly videos: readonly Saved<VideoInput>[];

@@ -130,7 +130,7 @@ export function DeleteAccountForm() {
     <form
       action={deleteAccountAction}
       onSubmit={(event) => {
-        if (!window.confirm('Hesabın ve bilgilerin silinsin mi? Bu geri alınamaz.')) event.preventDefault();
+        if (!window.confirm('Hesabın, bilgilerin ve yorumların silinsin mi? Bu geri alınamaz.')) event.preventDefault();
       }}
     >
       <button type="submit" className="min-h-11 text-destructive underline-offset-4 hover:underline">

@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import { Comments } from '@/components/comments/comments';
 import { Poster } from '@/components/common/poster';
 import { ShareButton } from '@/components/common/share-button';
 import { ImageLightbox } from '@/components/mdx/image-lightbox';
@@ -7,7 +8,7 @@ import type { Episode, ShelfItem } from '@/lib/schemas';
 import { describeItem } from '@/lib/shelf';
 import { formatDate, isUnoptimized } from '@/lib/utils';
 
-function EpisodeRow({ episode }: { readonly episode: Episode }) {
+function EpisodeRow({ episode, workRef }: { readonly episode: Episode; readonly workRef: string }) {
   return (
     <li
       id={`${episode.season}x${episode.episode}`}
@@ -33,11 +34,16 @@ function EpisodeRow({ episode }: { readonly episode: Episode }) {
           dangerouslySetInnerHTML={{ __html: episode.noteHtml }}
         />
       )}
+      <Comments
+        target={`${workRef}#${episode.season}x${episode.episode}`}
+        title={`${episode.season}. sezon ${episode.episode}. bölüm`}
+        className="col-span-3"
+      />
     </li>
   );
 }
 
-function Seasons({ episodes }: { readonly episodes: readonly Episode[] }) {
+function Seasons({ episodes, workRef }: { readonly episodes: readonly Episode[]; readonly workRef: string }) {
   // Newest first, both seasons and episodes
   const seasons = [...new Set(episodes.map(({ season }) => season))].sort((a, b) => b - a);
   return (
@@ -50,7 +56,7 @@ function Seasons({ episodes }: { readonly episodes: readonly Episode[] }) {
               .filter((episode) => episode.season === season)
               .reverse()
               .map((episode, index) => (
-                <EpisodeRow key={`${episode.episode}-${index}`} episode={episode} />
+                <EpisodeRow key={`${episode.episode}-${index}`} episode={episode} workRef={workRef} />
               ))}
           </ul>
         </div>
@@ -67,6 +73,7 @@ interface WorkViewProps {
 
 /** The page of one film, series or book. */
 export function WorkView({ item, isPrivate }: WorkViewProps) {
+  const workRef = `${isPrivate ? 'ozel/' : ''}raf/${item.slug}`;
   const date = item.finishedAt || item.date;
   const facts = [item.category, item.year].filter(Boolean).join(', ');
 
@@ -124,11 +131,12 @@ export function WorkView({ item, isPrivate }: WorkViewProps) {
           ) : (
             item.episodes.length === 0 && <p className="text-muted-foreground">Henüz bir yorum yazmadım.</p>
           )}
-          {item.episodes.length > 0 && <Seasons episodes={item.episodes} />}
+          {item.episodes.length > 0 && <Seasons episodes={item.episodes} workRef={workRef} />}
           <div className="flex items-center justify-between gap-4 text-[0.9375rem] text-muted-foreground">
             {date ? <time dateTime={date}>{formatDate(date)}</time> : <span />}
             {!isPrivate && <ShareButton title={item.title} url={`/rafim/${item.slug}`} />}
           </div>
+          <Comments target={workRef} title={item.title} />
         </article>
       </Container>
     </>

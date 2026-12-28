@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
+import { Comments } from '@/components/comments/comments';
 import { PageBand } from '@/components/common/page-band';
 import { Container } from '@/components/ui/container';
 import { getPostBySlug, getAllPostSlugs, getAdjacentPosts } from '@/lib/posts';
@@ -163,6 +164,8 @@ export default async function BlogPostPage({
                   </Link>
                 </div>
               </div>
+
+              <Comments target={`yazilar/${post.slug}`} title={post.title} className="mt-6" />
 
               {/* Adjacent Posts Navigation */}
               <PostNavigation previousPost={adjacent.previous} nextPost={adjacent.next} />

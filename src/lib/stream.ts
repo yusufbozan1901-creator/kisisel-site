@@ -1,7 +1,8 @@
 import { marked } from 'marked';
 import { getAllPosts, turkishSlugify, type Post } from './posts';
 import { describeItem, getAllShelfItems, isInProgress } from './shelf';
-import { formatThoughtDate, getAllThoughts, type Thought } from './thoughts';
+import { getAllThoughts, type Thought } from './thoughts';
+import { formatThoughtDate } from './utils';
 import { getAllVideos } from './videos';
 import type { Episode, ShelfItem, VideoItem } from './schemas';
 
@@ -205,9 +206,9 @@ export async function toStream(
     if (quote.ref) {
       const [folder, name = ''] = quote.ref.split('/');
       const target = byRef.get(quote.ref) ?? byRef.get(`${folder}/${turkishSlugify(name)}`);
-      quotes.set(`akis/${slug}`, target ? toQuoteView(target.entry, !target.hidden) : { kind: 'missing' });
+      quotes.set(slug, target ? toQuoteView(target.entry, !target.hidden) : { kind: 'missing' });
     } else if (quote.text) {
-      quotes.set(`akis/${slug}`, {
+      quotes.set(slug, {
         kind: 'external',
         html: await marked.parse(quote.text),
         source: quote.source,
@@ -218,7 +219,7 @@ export async function toStream(
 
   return shares
     .filter(({ hidden }) => !hidden)
-    .map(({ entry }) => ({ ...entry, quote: quotes.get(entry.ref) }))
+    .map(({ entry }) => ({ ...entry, quote: entry.kind === 'note' ? quotes.get(entry.id) : undefined }))
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 }
 

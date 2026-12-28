@@ -1,5 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
+import { Comments } from '@/components/comments/comments';
 import { Poster } from '@/components/common/poster';
 import { ShareButton } from '@/components/common/share-button';
 import { AudioPlayer } from '@/components/mdx/audio-player';
@@ -146,6 +147,7 @@ export function StreamCard({ entry, isHighlighted, isPrivate }: StreamCardProps)
           <ShareButton title={entry.title || entry.text.slice(0, 100) || 'Yusuf Bozan'} url={`/#${entry.id}`} />
         )}
       </div>
+      <Comments target={entry.ref} title={entry.title || entry.formattedDate} />
     </article>
   );
 }

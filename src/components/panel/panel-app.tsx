@@ -16,6 +16,7 @@ import {
   type VideoInput,
 } from '@/lib/panel/types';
 import { normalizeForMatch } from '@/lib/utils';
+import { CommentsScreen } from './comments';
 import { FriendsContext, TextField, Thumb } from './fields';
 import {
   EpisodeForm,
@@ -72,7 +73,7 @@ function emptyWork(type: ShelfInput['type']): ShelfInput {
   };
 }
 
-/** Everything that can be quoted in a note, newest first. A quote must not reveal what only friends see. */
+/** Everything shared, newest first. */
 function listShares(data: PanelData): ShareOption[] {
   const shares: (ShareOption & { date: string })[] = [
     ...data.notes.map((note) => ({
@@ -93,7 +94,7 @@ function listShares(data: PanelData): ShareOption[] {
     ...data.videos.map((video) => ({ ref: slugOf(video), title: video.title, detail: 'Video', date: video.date })),
     ...data.posts.map((post) => ({ ref: slugOf(post), title: post.title, detail: 'Uzun yazı', date: post.date })),
   ];
-  return shares.filter(({ ref }) => !isPrivatePath(ref)).sort((a, b) => b.date.localeCompare(a.date));
+  return shares.sort((a, b) => b.date.localeCompare(a.date));
 }
 
 /** Shows the first few rows and the rest on request. */
@@ -208,6 +209,7 @@ function MembersRow({ members }: { readonly members: MembersState }) {
 function HomeScreen({ data, members, onMembersChange }: HomeScreenProps) {
   const [query, setQuery] = React.useState('');
   const wanted = normalizeForMatch(query);
+  const newComments = data.comments.filter(({ isNew }) => isNew).length;
   const works = data.shelf.filter((work) => normalizeForMatch(work.title).includes(wanted));
 
   return (
@@ -223,6 +225,12 @@ function HomeScreen({ data, members, onMembersChange }: HomeScreenProps) {
         </form>
       </div>
       {members.kind === 'on' && <MemberRequests members={members.members} onChange={onMembersChange} />}
+      {newComments > 0 && (
+        <a href={linkTo('yorumlar')} className="panel-quote">
+          <b className="panel-row-text">{newComments} yeni yorum var</b>
+          <span className="panel-link">Oku</span>
+        </a>
+      )}
       <h1>Ne eklemek istersin?</h1>
       <nav className="panel-add" aria-label="Ekle">
         <a href={linkTo('yeni', 'film')}>Film</a>
@@ -280,6 +288,17 @@ function HomeScreen({ data, members, onMembersChange }: HomeScreenProps) {
 
       <h2>Sitenin geneli</h2>
       <MembersRow members={members} />
+      {members.kind === 'on' && (
+        <div className="panel-row">
+          <div className="panel-row-text">
+            <b>Yorumlar</b>
+            <span className="panel-hint">{data.comments.length > 0 ? 'Oku, yanıtla ya da sil' : 'Henüz yorum yok'}</span>
+          </div>
+          <a className="panel-button" href={linkTo('yorumlar')} aria-label="Yorumlar: aç">
+            Aç
+          </a>
+        </div>
+      )}
       <div className="panel-row">
         <div className="panel-row-text">
           <b>Profilin</b>
@@ -409,7 +428,13 @@ export function PanelApp({ initialData, initialMembers }: PanelAppProps) {
       HOME
     );
 
-  const shares = listShares(data);
+  const allShares = listShares(data);
+  // A quote must not reveal what only friends see
+  const shares = allShares.filter(({ ref }) => !isPrivatePath(ref));
+  const titleOf = (wanted: string) => {
+    const share = allShares.find(({ ref }) => ref === wanted);
+    return share ? [share.title.slice(0, 80), wanted.includes('#') && share.detail].filter(Boolean).join(', ') : '';
+  };
 
   const editForm = (entry: AnyEntry) => {
     const shared = { onSave: save, onDelete: removeEntry(entry) };
@@ -449,6 +474,10 @@ export function PanelApp({ initialData, initialMembers }: PanelAppProps) {
     }
     if (screen === 'arkadaslar' && members.kind === 'on') {
       return <MembersScreen members={members.members} onChange={changeMembers} back={HOME} />;
+    }
+    if (screen === 'yorumlar' && members.kind === 'on') {
+      const changeComments = (comments: PanelData['comments']) => setData((current) => ({ ...current, comments }));
+      return <CommentsScreen comments={data.comments} onChange={changeComments} titleOf={titleOf} back={HOME} />;
     }
     if (screen === 'profil') return <ProfileForm key={key} initial={data.settings} back={HOME} onSave={save} />;
     if (screen === 'ayarlar') return <SettingsForm key={key} initial={data.settings} back={HOME} onSave={save} />;

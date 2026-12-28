@@ -3,6 +3,7 @@ import path from 'path';
 import { parseFrontmatter } from './frontmatter';
 import { marked } from 'marked';
 import { resolveTurkeyTimestamp } from './date-resolver';
+import { formatThoughtDate } from './utils';
 import { ThoughtFrontmatterSchema, type ThoughtFrontmatter } from './schemas';
 
 const AKIS_DIRECTORY = path.join(process.cwd(), 'akis');
@@ -22,46 +23,6 @@ export interface Thought {
   readonly tags?: readonly string[];
   readonly quote?: ThoughtFrontmatter['quote'];
   readonly type?: 'all' | 'audio' | 'code' | 'quote' | 'note';
-}
-
-/**
- * Formats date/datetime to a clean Turkish string in Europe/Istanbul timezone.
- * e.g., "5 Kasım 2026, 20:30" or "5 Kasım 2026"
- */
-export function formatThoughtDate(dateString: string): string {
-  try {
-    const d = new Date(dateString);
-    if (isNaN(d.getTime())) {
-      return dateString;
-    }
-
-    const hasTime = dateString.includes('T') || dateString.includes(':');
-
-    const dateFormatted = new Intl.DateTimeFormat('tr-TR', {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-      timeZone: 'Europe/Istanbul',
-    }).format(d);
-
-    if (hasTime) {
-      const timeFormatted = new Intl.DateTimeFormat('tr-TR', {
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: false,
-        timeZone: 'Europe/Istanbul',
-      }).format(d);
-
-      // Do not display midnight as an explicit time
-      if (timeFormatted !== '00:00') {
-        return `${dateFormatted}, ${timeFormatted}`;
-      }
-    }
-
-    return dateFormatted;
-  } catch {
-    return dateString;
-  }
 }
 
 /** Reads one note from its markdown text. */

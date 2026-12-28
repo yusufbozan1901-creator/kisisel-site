@@ -41,6 +41,18 @@ const SCHEMA = `
     data bytea NOT NULL
   );
   CREATE INDEX IF NOT EXISTS private_images_entry ON private_images (entry_path);
+  CREATE TABLE IF NOT EXISTS comments (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    target text NOT NULL,
+    member_id uuid REFERENCES members(id) ON DELETE CASCADE,
+    text text NOT NULL,
+    quote_ref text,
+    quote_comment uuid,
+    seen boolean NOT NULL DEFAULT false,
+    created_at timestamptz NOT NULL DEFAULT now()
+  );
+  CREATE INDEX IF NOT EXISTS comments_target ON comments (target);
+  CREATE INDEX IF NOT EXISTS comments_member ON comments (member_id);
 `;
 
 let ready: Promise<Pool> | null = null;

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { RememberFriend } from '@/components/comments/friend';
 import { PageBand } from '@/components/common/page-band';
 import { DeleteAccountForm, MemberLoginForm } from '@/components/members/member-forms';
 import { ImageLightbox } from '@/components/mdx/image-lightbox';
@@ -48,6 +49,7 @@ export default async function FriendsPage({ searchParams }: { readonly searchPar
     return (
       <>
         <PageBand title="Arkadaşlar" text="Yalnızca onayladığım arkadaşlarımın gördüğü alan." />
+        <RememberFriend isFriend={false} />
         <Container className="py-9 sm:py-12">
           {sifre === 'yenilendi' && <p className="mb-6 font-medium">Şifren yenilendi. Şimdi yeni şifrenle girebilirsin.</p>}
           <MemberLoginForm />
@@ -78,7 +80,8 @@ export default async function FriendsPage({ searchParams }: { readonly searchPar
 
   return (
     <>
-      <PageBand title={`Hoş geldin, ${member.name}`} text="Burada yalnızca arkadaşlarımla paylaştıklarım var." />
+      <PageBand title={`Hoş geldin, ${member.name}`} text="Burada yalnızca arkadaşlarımla paylaştıklarım var. Akış'taki ve Raf'taki paylaşımlarıma da yorum yazabilirsin." />
+      <RememberFriend isFriend />
       <ImageLightbox />
       <Container className="pb-12 pt-5">
         <div className="max-w-[640px]">
