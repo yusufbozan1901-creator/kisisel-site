@@ -58,60 +58,48 @@ export type ThoughtFrontmatter = z.infer<typeof ThoughtFrontmatterSchema>;
  * Zod schema for "Şu Sıralar" (Now) Bento Card state.
  */
 export const NowStateSchema = z.object({
-  focus: z.object({
-    title: z.string().trim().default(''),
-    description: z.string().trim().default(''),
-    status: z.string().trim().default(''),
-    updatedAt: z.string().trim().default(''),
-  }).default({
-    title: '',
-    description: '',
-    status: '',
-    updatedAt: '',
-  }),
-  shelf: z.object({
-    itemTitle: z.string().trim().default(''),
-    itemType: z.string().trim().default(''),
-    itemMeta: z.string().trim().default(''),
-    status: z.string().trim().default(''),
-    secondaryTitle: z.string().trim().optional().default(''),
-    secondaryType: z.string().trim().optional().default(''),
-    secondaryMeta: z.string().trim().optional().default(''),
-    secondaryStatus: z.string().trim().optional().default(''),
-    subItemTitle: z.string().trim().optional().default(''),
-    subItemType: z.string().trim().optional().default(''),
-    subItemMeta: z.string().trim().optional().default(''),
-    subItemStatus: z.string().trim().optional().default(''),
-  }).default({
-    itemTitle: '',
-    itemType: '',
-    itemMeta: '',
-    status: '',
-    secondaryTitle: '',
-    secondaryType: '',
-    secondaryMeta: '',
-    secondaryStatus: '',
-    subItemTitle: '',
-    subItemType: '',
-    subItemMeta: '',
-    subItemStatus: '',
-  }),
-  thought: z.object({
-    quote: z.string().trim().default(''),
-    context: z.string().trim().default(''),
-    label: z.string().trim().default(''),
-    thoughtDate: z.string().trim().optional().default(''),
-    date: z.string().trim().optional().default(''),
-  }).default({
-    quote: '',
-    context: '',
-    label: '',
-    thoughtDate: '',
-    date: '',
-  }),
+  focus: z
+    .object({
+      title: z.string().trim().default(''),
+      description: z.string().trim().default(''),
+      status: z.string().trim().default(''),
+    })
+    .default({ title: '', description: '', status: '' }),
+  thought: z
+    .object({
+      quote: z.string().trim().default(''),
+      context: z.string().trim().default(''),
+    })
+    .default({ quote: '', context: '' }),
 });
 
 export type NowState = z.infer<typeof NowStateSchema>;
+
+/**
+ * Rating out of 10, from a number (8.5) or text ("8,5", "★ 9.4"). Empty when missing.
+ */
+const RatingSchema = z
+  .union([z.string(), z.number()])
+  .optional()
+  .transform((val) => {
+    const match = String(val ?? '').replace(',', '.').match(/\d+(\.\d+)?/);
+    if (!match) return '';
+    const rating = Math.min(10, Number(match[0]));
+    return rating === 10 ? '10' : rating.toFixed(1);
+  });
+
+/**
+ * A note about a single episode, stored inside its series.
+ */
+export const EpisodeSchema = z.object({
+  season: z.coerce.number().int().min(0),
+  episode: z.coerce.number().int().min(0),
+  rating: RatingSchema,
+  note: z.string().trim().default(''),
+  noteHtml: z.string().default(''),
+});
+
+export type Episode = z.infer<typeof EpisodeSchema>;
 
 /**
  * Zod schema for Rafım (Culture Shelf: Movies, Series, Books)
@@ -135,11 +123,11 @@ export const ShelfItemSchema = z.object({
     .union([z.array(z.string()), z.string()])
     .transform((val) => {
       if (Array.isArray(val)) return val.filter(Boolean).join(', ');
-      return val.trim() || 'Genel';
+      return val.trim();
     })
     .optional()
-    .default('Genel'),
-  rating: z.string().trim().optional().default(''),
+    .default(''),
+  rating: RatingSchema,
   status: z
     .string()
     .trim()
@@ -153,19 +141,25 @@ export const ShelfItemSchema = z.object({
       return 'invalid_status';
     })
     .pipe(z.enum(['completed', 'reading', 'masterpiece', 'watching'])),
-  badge: z.string().trim().optional().default(''),
-  progress: z.string().trim().optional().default(''),
-  details: z
-    .object({
-      badge: z.string().trim().optional().default(''),
-      progress: z.string().trim().optional().default(''),
-    })
-    .optional(),
+  progress: z.union([z.string(), z.number()]).transform((val) => String(val).trim()).optional().default(''),
+  // An incomplete episode is skipped instead of hiding the whole series
+  episodes: z
+    .array(z.unknown())
+    .optional()
+    .default([])
+    .transform((list) =>
+      list
+        .flatMap((entry) => {
+          const parsed = EpisodeSchema.safeParse(entry);
+          return parsed.success ? [parsed.data] : [];
+        })
+        .sort((a, b) => a.season - b.season || a.episode - b.episode)
+    ),
   poster: z.string().trim().optional().default(''),
   description: z.string().trim().default(''),
-  year: z.union([z.string(), z.number()]).transform(String).optional().default('2026'),
-  updatedAt: z.string().trim().default(''),
+  year: z.union([z.string(), z.number()]).transform(String).optional().default(''),
   date: z.string().optional().default(''),
+  formattedDate: z.string().default(''),
   content: z.string().default(''),
   htmlContent: z.string().default(''),
 });

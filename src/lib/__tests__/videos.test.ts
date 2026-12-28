@@ -26,6 +26,11 @@ describe('extractYouTubeId', () => {
     expect(extractYouTubeId(`https://www.youtube.com/embed/${EXPECTED_ID}`)).toBe(EXPECTED_ID);
   });
 
+  it('extracts ID from live and YouTube Studio URLs', () => {
+    expect(extractYouTubeId(`https://www.youtube.com/live/${EXPECTED_ID}?si=abc`)).toBe(EXPECTED_ID);
+    expect(extractYouTubeId(`https://studio.youtube.com/video/${EXPECTED_ID}/edit`)).toBe(EXPECTED_ID);
+  });
+
   it('safely handles empty, whitespace, or invalid inputs', () => {
     expect(extractYouTubeId('')).toBe('');
     expect(extractYouTubeId('   ')).toBe('');

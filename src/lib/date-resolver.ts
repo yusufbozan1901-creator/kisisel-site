@@ -80,6 +80,8 @@ export function resolveTurkeyTimestamp(rawDate: unknown, filePath: string): stri
     datePart = `${rawDate.getUTCFullYear()}-${String(rawDate.getUTCMonth() + 1).padStart(2, '0')}-${String(rawDate.getUTCDate()).padStart(2, '0')}`;
     if (!isMidnight) {
       hasValidTime = true;
+      // Between 00:00 and 03:00 in Turkey the UTC calendar day is still the previous one
+      datePart = getTurkeyDateString(rawDate);
       timePart = getTurkeyTimeString(rawDate);
     }
   } else if (typeof rawDate === 'string' && rawDate.trim().length > 0) {

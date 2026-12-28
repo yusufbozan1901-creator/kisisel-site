@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { marked } from 'marked';
 import { ProfileSchema } from './schemas';
+import { dropNulls } from './utils';
 
 export interface SocialPlatformConfig {
   readonly active?: boolean;
@@ -77,7 +78,7 @@ export async function getProfileData(): Promise<ProfileData> {
       return DEFAULT_PROFILE;
     }
 
-    const parsed = JSON.parse(raw);
+    const parsed = dropNulls(JSON.parse(raw));
     const validated = ProfileSchema.safeParse(parsed);
     const data = validated.success ? validated.data : (parsed as Partial<ProfileData>);
 
@@ -110,7 +111,7 @@ export async function getProfileData(): Promise<ProfileData> {
 }
 
 /**
- * Returns only the active social links whose toggle is enabled and URLs are non-empty strings.
+ * Returns only the active social links that have a URL (and, for older entries, are switched on).
  * Supports both predefined platforms and custom repeater links.
  */
 export function getActiveSocialLinks(profile: ProfileData): ActiveSocialLink[] {
@@ -159,7 +160,7 @@ export function getActiveSocialLinks(profile: ProfileData): ActiveSocialLink[] {
   // 2. Custom repeater links
   if (Array.isArray(profile.customLinks)) {
     profile.customLinks.forEach((item) => {
-      if (item && item.active === true && typeof item.url === 'string') {
+      if (item && item.active !== false && typeof item.url === 'string') {
         const url = item.url.trim();
         if (url.length > 0 && !addedUrls.has(url)) {
           addedUrls.add(url);

@@ -18,6 +18,24 @@ export function normalizeForMatch(text: string): string {
 }
 
 /**
+ * Recursively removes null values. The CMS may save emptied fields as null,
+ * which would otherwise fail validation and hide the whole entry.
+ */
+export function dropNulls(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return value.filter((item) => item !== null).map(dropNulls);
+  }
+  if (value !== null && typeof value === 'object' && !(value instanceof Date)) {
+    return Object.fromEntries(
+      Object.entries(value)
+        .filter(([, item]) => item !== null)
+        .map(([key, item]) => [key, dropNulls(item)])
+    );
+  }
+  return value;
+}
+
+/**
  * Formats ISO date string to localized readable Turkish string in Turkey timezone.
  */
 export function formatDate(dateString: string): string {

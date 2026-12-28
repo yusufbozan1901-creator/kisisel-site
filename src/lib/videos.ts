@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import matter from 'gray-matter';
+import { parseFrontmatter } from './frontmatter';
 import { marked } from 'marked';
 import { VideoItemSchema, type VideoItem } from './schemas';
 import { formatThoughtDate } from './thoughts';
@@ -10,7 +10,7 @@ const VIDEOS_DIRECTORY = path.join(process.cwd(), 'videolar');
 
 /**
  * Extracts a 11-character YouTube video ID from any standard URL or raw string.
- * Supports youtu.be, youtube.com/watch?v=, youtube.com/embed/, youtube.com/shorts/, or raw ID.
+ * Supports youtu.be, youtube.com/watch?v=, youtube.com/embed/, youtube.com/shorts/, youtube.com/live/, YouTube Studio links, or raw ID.
  */
 export function extractYouTubeId(urlOrId: string): string {
   if (!urlOrId) return '';
@@ -23,7 +23,7 @@ export function extractYouTubeId(urlOrId: string): string {
 
   // Regex extraction
   const match = trimmed.match(
-    /(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=|shorts\/))([\w-]{11})/
+    /(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=|shorts\/|live\/)|studio\.youtube\.com\/video\/)([\w-]{11})/
   );
 
   return match ? match[1]! : trimmed;
@@ -58,7 +58,7 @@ export async function getAllVideos(): Promise<VideoItem[]> {
         const fullPath = path.join(VIDEOS_DIRECTORY, fileName);
         const fileContents = fs.readFileSync(fullPath, 'utf8');
 
-        const { data, content } = matter(fileContents);
+        const { data, content } = parseFrontmatter(fileContents);
         const htmlContent = content ? await marked.parse(content) : '';
         const youtubeId = extractYouTubeId(String(data.youtubeId || ''));
         const date = resolveTurkishDate(data.date, fullPath);

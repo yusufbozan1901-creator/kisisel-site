@@ -2,7 +2,7 @@
 title: Saplantı - Obsession
 type: Film
 status: Tamamlandı
-rating: "8.0"
+rating: 8
 category:
   - Gerilim
   - Korku

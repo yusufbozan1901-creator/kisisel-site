@@ -6,7 +6,7 @@ import { NowBento } from '@/components/sections/now-bento';
 import { Container } from '@/components/ui/container';
 import { getAllPosts } from '@/lib/posts';
 import { getAllThoughts } from '@/lib/thoughts';
-import { getAllShelfItems } from '@/lib/shelf';
+import { getAllShelfItems, getInProgressItems } from '@/lib/shelf';
 import { getAllVideos } from '@/lib/videos';
 import { getProfileData, getActiveSocialLinks } from '@/lib/profile';
 import { getNowData } from '@/lib/now';
@@ -45,7 +45,7 @@ export default async function HomePage() {
 
       {/* 2. "Şu Sıralar" Now Bento Strip */}
       <Container size="default">
-        <NowBento now={now} />
+        <NowBento now={now} inProgress={getInProgressItems(shelfItems)} />
       </Container>
 
       {/* 3. Akış */}

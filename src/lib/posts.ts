@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import matter from 'gray-matter';
+import { parseFrontmatter } from './frontmatter';
 import { Marked } from 'marked';
 import { resolveTurkeyTimestamp } from './date-resolver';
 import { PostFrontmatterSchema } from './schemas';
@@ -139,7 +139,7 @@ export function getAllPosts(): Post[] {
     const fullPath = path.join(POSTS_DIRECTORY, fileName);
     const fileContents = fs.readFileSync(fullPath, 'utf8');
 
-    const { data, content } = matter(fileContents);
+    const { data, content } = parseFrontmatter(fileContents);
     const parsed = PostFrontmatterSchema.safeParse(data);
     const validData = parsed.success ? parsed.data : {
       title: String(data.title || slug),
@@ -195,7 +195,7 @@ export async function getPostBySlug(slug: string): Promise<Post | null> {
   }
 
   const fileContents = fs.readFileSync(fullPath, 'utf8');
-  const { data, content } = matter(fileContents);
+  const { data, content } = parseFrontmatter(fileContents);
 
   const { html: htmlContent, toc } = await parseMarkdownWithToc(content);
 
