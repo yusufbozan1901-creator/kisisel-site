@@ -83,10 +83,10 @@ export function ShelfGrid({ items }: { readonly items: readonly ShelfGridItem[] 
                 decorative
                 className="motion-safe:transition-transform motion-safe:group-hover:-translate-y-1"
               />
-              <span className="mt-2.5 flex flex-col text-sm font-bold leading-tight sm:flex-row sm:justify-between sm:gap-2 sm:text-base sm:leading-tight">
+              <span className="mt-2.5 flex flex-col text-sm font-semibold leading-tight sm:flex-row sm:justify-between sm:gap-2 sm:text-base sm:leading-tight">
                 <span className="min-w-0 underline-offset-4 [overflow-wrap:anywhere] group-hover:underline">{item.title}</span>
                 {item.rating && (
-                  <span className="font-extrabold text-brand">
+                  <span className="font-semibold">
                     <span className="sr-only">Puan: </span>
                     {item.rating}
                   </span>

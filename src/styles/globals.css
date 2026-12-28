@@ -5,49 +5,49 @@
 @layer base {
   :root {
     --background: 0 0% 100%;
-    --foreground: 0 9% 9%;
+    --foreground: 210 6% 10%;
     --card: 0 0% 100%;
-    --card-foreground: 0 9% 9%;
+    --card-foreground: 210 6% 10%;
     --popover: 0 0% 100%;
-    --popover-foreground: 0 9% 9%;
-    /* The red band behind the menu and page titles, the same in both themes */
-    --band: 3 74% 41%;
-    --band-foreground: 0 0% 100%;
-    /* Ratings, active filters: red that stays readable as text */
-    --brand: 3 74% 41%;
-    --primary: 3 74% 41%;
+    --popover-foreground: 210 6% 10%;
+    /* Behind the menu and page titles, dark in both themes so posters stand out */
+    --band: 210 6% 10%;
+    --band-foreground: 40 8% 92%;
+    --band-muted: 210 4% 66%;
+    --primary: 210 6% 10%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 0 14% 95%;
-    --secondary-foreground: 0 9% 9%;
-    --muted: 0 14% 95%;
-    --muted-foreground: 0 4% 38%;
-    --accent: 0 14% 95%;
-    --accent-foreground: 0 9% 9%;
+    --secondary: 210 8% 95%;
+    --secondary-foreground: 210 6% 10%;
+    --muted: 210 8% 95%;
+    --muted-foreground: 210 4% 38%;
+    --accent: 210 8% 95%;
+    --accent-foreground: 210 6% 10%;
     --destructive: 3 74% 41%;
-    --border: 0 11% 89%;
-    --input: 0 4% 55%;
-    --ring: 0 9% 9%;
+    --border: 210 7% 88%;
+    --input: 210 4% 55%;
+    --ring: 210 6% 10%;
     --radius: 0.5rem;
   }
 
   .dark {
-    --background: 0 7% 9%;
-    --foreground: 0 17% 94%;
-    --card: 0 7% 11%;
-    --card-foreground: 0 17% 94%;
-    --popover: 0 7% 11%;
-    --popover-foreground: 0 17% 94%;
-    --brand: 6 100% 75%;
-    --secondary: 0 6% 14%;
-    --secondary-foreground: 0 17% 94%;
-    --muted: 0 6% 14%;
-    --muted-foreground: 0 6% 67%;
-    --accent: 0 6% 14%;
-    --accent-foreground: 0 17% 94%;
-    --destructive: 6 100% 75%;
-    --border: 0 6% 20%;
-    --input: 0 4% 45%;
-    --ring: 0 17% 94%;
+    --background: 210 6% 7%;
+    --foreground: 40 8% 90%;
+    --card: 210 6% 10%;
+    --card-foreground: 40 8% 90%;
+    --popover: 210 6% 10%;
+    --popover-foreground: 40 8% 90%;
+    --primary: 40 8% 90%;
+    --primary-foreground: 210 6% 10%;
+    --secondary: 210 5% 13%;
+    --secondary-foreground: 40 8% 90%;
+    --muted: 210 5% 13%;
+    --muted-foreground: 210 4% 64%;
+    --accent: 210 5% 13%;
+    --accent-foreground: 40 8% 90%;
+    --destructive: 6 80% 72%;
+    --border: 210 5% 18%;
+    --input: 210 4% 42%;
+    --ring: 40 8% 90%;
   }
 
   * {

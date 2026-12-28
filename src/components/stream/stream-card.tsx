@@ -12,7 +12,7 @@ const PROSE =
 
 function Rating({ value, small }: { readonly value: string; readonly small?: boolean }) {
   return (
-    <span className={cn('shrink-0 font-extrabold leading-none tracking-tight text-brand', small ? 'text-2xl' : 'text-[1.75rem] sm:text-[2.125rem]')}>
+    <span className={cn('shrink-0 font-semibold leading-none tracking-tight', small ? 'text-xl' : 'text-2xl sm:text-[1.75rem]')}>
       <span className="sr-only">Puan: </span>
       {value}
     </span>
@@ -57,7 +57,7 @@ function Quoted({ quote }: { readonly quote: QuoteView }) {
       <span className="min-w-0 flex-1">
         <span className="block text-[0.9375rem] text-muted-foreground">{quote.label}</span>
         {quote.title && (
-          <span className="block font-bold leading-tight underline-offset-4 group-hover:underline">{quote.title}</span>
+          <span className="block font-semibold leading-tight underline-offset-4 group-hover:underline">{quote.title}</span>
         )}
         {quote.text && (
           <span className="line-clamp-4 whitespace-pre-line [overflow-wrap:anywhere]">{quote.text}</span>
@@ -83,7 +83,7 @@ export function StreamCard({ entry, isHighlighted }: StreamCardProps) {
       id={entry.id}
       className={cn(
         'scroll-mt-4 border-b border-border py-6',
-        isHighlighted && '-mx-4 rounded-lg px-4 ring-2 ring-brand'
+        isHighlighted && '-mx-4 rounded-lg px-4 ring-1 ring-foreground/50'
       )}
     >
       {!isNote && (
@@ -95,7 +95,7 @@ export function StreamCard({ entry, isHighlighted }: StreamCardProps) {
           )}
           <div className="min-w-0 flex-1">
             <p className="text-[0.9375rem] text-muted-foreground">{entry.label}</p>
-            <h2 className="mb-1 text-[1.3125rem] font-bold leading-tight tracking-tight [overflow-wrap:anywhere]">
+            <h2 className="mb-1 text-[1.3125rem] font-semibold leading-tight tracking-tight [overflow-wrap:anywhere]">
               <Link href={entry.href} className="underline-offset-4 hover:underline">
                 {entry.title}
               </Link>
@@ -110,7 +110,7 @@ export function StreamCard({ entry, isHighlighted }: StreamCardProps) {
         </div>
       )}
 
-      {isNote && entry.title && <h2 className="mb-1 text-[1.3125rem] font-bold leading-tight">{entry.title}</h2>}
+      {isNote && entry.title && <h2 className="mb-1 text-[1.3125rem] font-semibold leading-tight">{entry.title}</h2>}
       {isNote && entry.html && (
         <div className={cn(PROSE, 'text-xl leading-snug')} dangerouslySetInnerHTML={{ __html: entry.html }} />
       )}

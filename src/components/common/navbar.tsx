@@ -14,7 +14,7 @@ export function Navbar({ items }: { readonly items: readonly NavItem[] }) {
   return (
     <header className="bg-band text-band-foreground">
       <Container className="flex flex-wrap items-center gap-x-6 pt-2 sm:py-2">
-        <Link href="/" className="mr-auto flex min-h-11 items-center font-extrabold">
+        <Link href="/" className="mr-auto flex min-h-11 items-center font-semibold">
           {SITE_CONFIG.name}
         </Link>
         <nav aria-label="Ana Menü" className="order-last flex w-full flex-wrap gap-x-5 sm:order-none sm:w-auto sm:gap-x-6">
@@ -26,8 +26,8 @@ export function Navbar({ items }: { readonly items: readonly NavItem[] }) {
                 href={item.href}
                 aria-current={isActive ? 'page' : undefined}
                 className={cn(
-                  'flex min-h-11 items-center font-medium underline-offset-8 decoration-2 hover:underline',
-                  isActive && 'underline'
+                  'flex min-h-11 items-center transition-colors hover:text-band-foreground',
+                  isActive ? 'text-band-foreground' : 'text-band-muted'
                 )}
               >
                 {item.title}

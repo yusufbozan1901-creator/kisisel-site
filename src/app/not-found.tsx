@@ -7,7 +7,7 @@ export default function NotFound() {
     <>
       <PageBand title="Bu sayfa yok" text="Taşınmış ya da silinmiş olabilir." />
       <Container className="py-9 sm:py-12">
-        <Link href="/" className="font-bold text-brand underline underline-offset-4">
+        <Link href="/" className="font-semibold underline underline-offset-4">
           Ana sayfaya dön
         </Link>
       </Container>

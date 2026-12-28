@@ -4,8 +4,8 @@
   "description": "Yusuf Bozan'ın izledikleri, okudukları ve notları.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#b6231b",
-  "theme_color": "#b6231b",
+  "background_color": "#181a1b",
+  "theme_color": "#181a1b",
   "orientation": "portrait-primary",
   "icons": [
     {

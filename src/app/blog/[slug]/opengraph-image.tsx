@@ -29,10 +29,10 @@ export default async function Image({
           flexDirection: 'column',
           justifyContent: 'space-between',
           padding: '70px 80px',
-          backgroundColor: '#b6231b',
+          backgroundColor: '#181a1b',
           color: '#fafafa',
           fontFamily: 'sans-serif',
-          border: '0 solid #b6231b',
+          border: '0 solid #181a1b',
         }}
       >
         {/* Üst Bar: YB Monogramı ve Site Adresi */}
@@ -44,7 +44,7 @@ export default async function Image({
                 height: '48px',
                 borderRadius: '12px',
                 backgroundColor: '#ffffff',
-                color: '#b6231b',
+                color: '#181a1b',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -70,7 +70,7 @@ export default async function Image({
               padding: '8px 16px',
               borderRadius: '9999px',
               border: '1px solid #ffffff80',
-              backgroundColor: '#b6231b',
+              backgroundColor: '#181a1b',
               fontSize: '14px',
               color: '#ffffff',
             }}

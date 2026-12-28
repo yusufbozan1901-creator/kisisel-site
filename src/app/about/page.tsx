@@ -35,7 +35,7 @@ export default async function AboutPage() {
           )}
           <Link
             href="/contact"
-            className="inline-flex min-h-12 items-center rounded-lg bg-band px-6 font-bold text-band-foreground hover:brightness-110"
+            className="inline-flex min-h-12 items-center rounded-lg bg-primary px-6 font-semibold text-primary-foreground hover:bg-primary/90"
           >
             Bana yaz
           </Link>

@@ -24,8 +24,8 @@ const config: Config = {
         band: {
           DEFAULT: 'hsl(var(--band))',
           foreground: 'hsl(var(--band-foreground))',
+          muted: 'hsl(var(--band-muted))',
         },
-        brand: 'hsl(var(--brand))',
         destructive: 'hsl(var(--destructive) / <alpha-value>)',
         border: 'hsl(var(--border))',
         input: 'hsl(var(--input))',

@@ -33,7 +33,7 @@ export function Poster({ src, title, sizes, decorative, priority, className }: P
       ) : (
         <span
           aria-hidden={decorative}
-          className="absolute inset-0 flex items-end p-2.5 text-[clamp(0.75rem,18cqw,1.5rem)] font-extrabold leading-none tracking-tight text-foreground [container-type:inline-size]"
+          className="absolute inset-0 flex items-end p-2.5 text-[clamp(0.75rem,18cqw,1.5rem)] font-semibold leading-none tracking-tight text-foreground [container-type:inline-size]"
         >
           <span className="text-[clamp(0.7rem,16cqw,1.75rem)] [overflow-wrap:anywhere]">{title}</span>
         </span>

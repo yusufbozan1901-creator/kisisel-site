@@ -14,7 +14,7 @@ export default function Icon() {
           fontSize: 18,
           fontWeight: 800,
           letterSpacing: '-0.05em',
-          background: '#b6231b',
+          background: '#181a1b',
           width: '100%',
           height: '100%',
           display: 'flex',

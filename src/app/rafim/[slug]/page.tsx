@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import { Poster } from '@/components/common/poster';
 import { ShareButton } from '@/components/common/share-button';
@@ -49,8 +50,8 @@ function EpisodeRow({ episode }: { readonly episode: Episode }) {
       <span>{episode.episode}. bölüm</span>
       {episode.rating ? (
         <>
-          <span aria-hidden="true" className="h-3 overflow-hidden rounded-full bg-muted">
-            <span className="block h-full rounded-full bg-brand" style={{ width: `${Number(episode.rating) * 10}%` }} />
+          <span aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-muted">
+            <span className="block h-full rounded-full bg-foreground/75" style={{ width: `${Number(episode.rating) * 10}%` }} />
           </span>
           <strong className="text-right">
             <span className="sr-only">Puan: </span>
@@ -77,7 +78,7 @@ function Seasons({ episodes }: { readonly episodes: readonly Episode[] }) {
     <section aria-label="Bölümler" className="space-y-8">
       {seasons.map((season) => (
         <div key={season}>
-          <h2 className="text-2xl font-bold tracking-tight">{season}. sezon</h2>
+          <h2 className="text-xl font-semibold tracking-tight">{season}. sezon</h2>
           <ul>
             {episodes
               .filter((episode) => episode.season === season)
@@ -102,8 +103,19 @@ export default async function WorkPage({ params }: WorkPageProps) {
   return (
     <>
       <ImageLightbox />
-      <div className="bg-band text-band-foreground">
-        <Container className="grid grid-cols-[clamp(110px,24vw,260px)_minmax(0,1fr)] items-end gap-[clamp(1.125rem,4vw,3rem)] pt-5">
+      <div className="relative overflow-hidden border-b border-border bg-band text-band-foreground">
+        {/* The poster itself, blurred and darkened, lights the page */}
+        {item.poster && (
+          <Image
+            src={item.poster}
+            alt=""
+            fill
+            sizes="640px"
+            unoptimized={item.poster.startsWith('http')}
+            className="scale-125 object-cover opacity-50 blur-3xl brightness-[0.35] [mask-image:linear-gradient(transparent_10%,black_70%)]"
+          />
+        )}
+        <Container className="relative grid grid-cols-[clamp(110px,24vw,260px)_minmax(0,1fr)] items-end gap-[clamp(1.125rem,4vw,3rem)] pt-5">
           <div className="max-h-[350px] self-end overflow-hidden rounded-t-lg">
             <Poster
               src={item.poster}
@@ -115,11 +127,11 @@ export default async function WorkPage({ params }: WorkPageProps) {
           </div>
           <div className="pb-6 sm:pb-8">
             <p>{describeItem(item)}</p>
-            <h1 className="mb-3 mt-1 text-[clamp(1.75rem,6.5vw,4.5rem)] font-extrabold leading-[0.98] tracking-[-0.03em] [overflow-wrap:anywhere]">
+            <h1 className="mb-3 mt-1 text-[clamp(1.75rem,5vw,3.5rem)] font-semibold leading-[1.05] tracking-[-0.03em] [overflow-wrap:anywhere]">
               {item.title}
             </h1>
             {item.rating && (
-              <p className="text-[clamp(2.5rem,7vw,4.5rem)] font-extrabold leading-none tracking-[-0.04em]">
+              <p className="text-[clamp(2rem,4.5vw,3rem)] font-semibold leading-none tracking-[-0.03em]">
                 <span className="sr-only">Puan: </span>
                 {item.rating}
               </p>
