@@ -20,19 +20,14 @@ export function progressText(type: ShelfItem['type'], progress: string, lastEpis
   return place[2] ? `${Number(place[1])}. sezon ${Number(place[2])}. bölümdeyim` : `${Number(place[1])}. sezondayım`;
 }
 
-function ensureDirectoryExists() {
-  if (!fs.existsSync(SHELF_DIRECTORY)) {
-    fs.mkdirSync(SHELF_DIRECTORY, { recursive: true });
-  }
-}
-
 /**
  * Retrieves all items from the raf directory.
  * If empty or directory does not exist, safely returns empty array [].
  */
 export async function getAllShelfItems(): Promise<ShelfItem[]> {
   try {
-    ensureDirectoryExists();
+    // Pages rendered on the live server run without the content folders
+    if (!fs.existsSync(SHELF_DIRECTORY)) return [];
 
     const fileNames = fs.readdirSync(SHELF_DIRECTORY);
     const markdownFiles = fileNames.filter((fileName) => fileName.endsWith('.md'));

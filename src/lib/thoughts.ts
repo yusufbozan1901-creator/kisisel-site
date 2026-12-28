@@ -65,20 +65,12 @@ export function formatThoughtDate(dateString: string): string {
 }
 
 /**
- * Ensures the akis directory exists.
- */
-function ensureDirectoryExists() {
-  if (!fs.existsSync(AKIS_DIRECTORY)) {
-    fs.mkdirSync(AKIS_DIRECTORY, { recursive: true });
-  }
-}
-
-/**
  * Retrieves all thoughts from the akis directory sorted by date descending.
  */
 export async function getAllThoughts(): Promise<Thought[]> {
   try {
-    ensureDirectoryExists();
+    // Pages rendered on the live server run without the content folders
+    if (!fs.existsSync(AKIS_DIRECTORY)) return [];
 
     const fileNames = fs.readdirSync(AKIS_DIRECTORY);
     const markdownFiles = fileNames.filter((fileName) => fileName.endsWith('.md'));

@@ -117,19 +117,11 @@ function calculateReadingTime(wordCount: number): string {
 }
 
 /**
- * Ensures the yazilar directory exists.
- */
-function ensureDirectoryExists() {
-  if (!fs.existsSync(POSTS_DIRECTORY)) {
-    fs.mkdirSync(POSTS_DIRECTORY, { recursive: true });
-  }
-}
-
-/**
  * Retrieves all markdown posts from the yazilar directory sorted by date.
  */
 export function getAllPosts(): Post[] {
-  ensureDirectoryExists();
+  // Pages rendered on the live server run without the content folders
+  if (!fs.existsSync(POSTS_DIRECTORY)) return [];
 
   const fileNames = fs.readdirSync(POSTS_DIRECTORY);
   const markdownFiles = fileNames.filter((fileName) => fileName.endsWith('.md'));
@@ -187,7 +179,6 @@ export function getAllPostSlugs(): string[] {
  * Supports standard markdown images and HTML5 audio tags (<audio controls src="...">).
  */
 export async function getPostBySlug(slug: string): Promise<Post | null> {
-  ensureDirectoryExists();
   const fullPath = path.join(POSTS_DIRECTORY, `${slug}.md`);
 
   if (!fs.existsSync(fullPath)) {

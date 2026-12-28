@@ -14,6 +14,9 @@ interface WorkPageProps {
   readonly params: Promise<{ slug: string }>;
 }
 
+// Every page is built ahead; other addresses are a 404
+export const dynamicParams = false;
+
 export async function generateStaticParams() {
   return (await getAllShelfItems()).map(({ slug }) => ({ slug }));
 }

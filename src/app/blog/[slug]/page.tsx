@@ -17,6 +17,9 @@ import { PostNavigation } from '@/components/mdx/post-navigation';
 import { TableOfContents } from '@/components/mdx/table-of-contents';
 import { getProfileData, getActiveSocialLinks } from '@/lib/profile';
 
+// Every page is built ahead; other addresses are a 404
+export const dynamicParams = false;
+
 export function generateStaticParams() {
   const slugs = getAllPostSlugs();
   return slugs.map((slug) => ({ slug }));

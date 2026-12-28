@@ -29,19 +29,14 @@ export function extractYouTubeId(urlOrId: string): string {
   return match ? match[1]! : trimmed;
 }
 
-function ensureDirectoryExists() {
-  if (!fs.existsSync(VIDEOS_DIRECTORY)) {
-    fs.mkdirSync(VIDEOS_DIRECTORY, { recursive: true });
-  }
-}
-
 /**
  * Retrieves all videos from the videolar directory.
  * If empty or directory does not exist, safely returns empty array [].
  */
 export async function getAllVideos(): Promise<VideoItem[]> {
   try {
-    ensureDirectoryExists();
+    // Pages rendered on the live server run without the content folders
+    if (!fs.existsSync(VIDEOS_DIRECTORY)) return [];
 
     const fileNames = fs.readdirSync(VIDEOS_DIRECTORY);
     const markdownFiles = fileNames.filter((fileName) => fileName.endsWith('.md'));
