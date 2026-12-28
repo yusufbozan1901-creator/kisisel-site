@@ -95,14 +95,19 @@
 }
 
 /* Deep-linked target focus ring for thoughts without JS animation */
-article:target .thought-card-box {
+article:target > div {
   border-color: hsl(var(--foreground) / 0.45);
   box-shadow: 0 0 0 2px hsl(var(--foreground) / 0.12), 0 8px 24px -4px rgba(0, 0, 0, 0.08);
 }
 
-article:target > div:first-child {
+article:target > span:first-child {
   background-color: hsl(var(--foreground));
   box-shadow: 0 0 0 4px hsl(var(--foreground) / 0.2);
+}
+
+/* Clickable note images (opened by ImageLightbox) */
+#main-content .prose:not(.prose-editorial) img {
+  cursor: zoom-in;
 }
 
 .prose-editorial img {

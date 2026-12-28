@@ -50,7 +50,8 @@ export const metadata: Metadata = {
     },
   },
   alternates: {
-    canonical: SITE_CONFIG.url,
+    // Relative on purpose: Next resolves it against each page's own path
+    canonical: './',
     types: {
       'application/rss+xml': [
         { url: `${SITE_CONFIG.url}/feed.xml`, title: `${SITE_CONFIG.name} — RSS Akışı (Tümü)` },

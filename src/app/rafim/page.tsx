@@ -5,7 +5,7 @@ import { ShelfGridClient } from '@/components/shelf/shelf-grid-client';
 import { SITE_CONFIG } from '@/config/site';
 
 export const metadata: Metadata = {
-  title: 'Rafım — Yusuf Bozan',
+  title: 'Rafım',
   description: 'İzlenen filmler, diziler ve okunan kitaplardan oluşan kişisel kültür arşivi.',
   openGraph: {
     title: `Rafım | ${SITE_CONFIG.name}`,

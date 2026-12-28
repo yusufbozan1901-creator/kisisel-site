@@ -4,7 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { ArrowRight, Clock, Calendar, Search, BookOpen } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
-import { formatDate } from '@/lib/utils';
+import { formatDate, normalizeForMatch } from '@/lib/utils';
 
 interface PostItem {
   readonly slug: string;
@@ -35,8 +35,8 @@ export function BlogListClient({ posts }: BlogListClientProps) {
     return posts.filter((post) => {
       const matchesQuery =
         query.trim() === '' ||
-        post.title.toLowerCase().includes(query.toLowerCase()) ||
-        post.description.toLowerCase().includes(query.toLowerCase());
+        normalizeForMatch(post.title).includes(normalizeForMatch(query)) ||
+        normalizeForMatch(post.description).includes(normalizeForMatch(query));
 
       const matchesTag = !activeTag || post.tags.includes(activeTag);
 

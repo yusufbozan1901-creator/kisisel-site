@@ -7,7 +7,7 @@ import { Video } from 'lucide-react';
 import { SITE_CONFIG } from '@/config/site';
 
 export const metadata: Metadata = {
-  title: 'Videolar — Yusuf Bozan',
+  title: 'Videolar',
   description: 'Canlı kodlama, arayüz prototipleri ve liste dışı ekran kayıtları.',
   openGraph: {
     title: `Videolar | ${SITE_CONFIG.name}`,

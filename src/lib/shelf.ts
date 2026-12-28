@@ -2,6 +2,8 @@ import fs from 'fs';
 import path from 'path';
 import matter from 'gray-matter';
 import { marked } from 'marked';
+import { resolveTurkeyTimestamp } from './date-resolver';
+import { formatDate } from './utils';
 import { ShelfItemSchema, type ShelfItem } from './schemas';
 
 const SHELF_DIRECTORY = path.join(process.cwd(), 'raf');
@@ -41,10 +43,13 @@ export async function getAllShelfItems(): Promise<ShelfItem[]> {
           const badge = String(data.details?.badge || data.badge || '').trim();
           const progress = String(data.details?.progress || data.progress || '').trim();
 
+          const date = data.date ? resolveTurkeyTimestamp(data.date, fullPath) : '';
+
           const parsed = ShelfItemSchema.safeParse({
             ...data,
             badge,
             progress,
+            date,
             slug,
             content,
             htmlContent,
@@ -60,6 +65,7 @@ export async function getAllShelfItems(): Promise<ShelfItem[]> {
 
           return {
             ...parsed.data,
+            updatedAt: parsed.data.updatedAt || (date ? formatDate(date) : ''),
             badge: parsed.data.details?.badge || parsed.data.badge || badge,
             progress: parsed.data.details?.progress || parsed.data.progress || progress,
           };
@@ -67,7 +73,9 @@ export async function getAllShelfItems(): Promise<ShelfItem[]> {
       )
     ).filter((item): item is ShelfItem => item !== null);
 
-    return items;
+    // Newest first; items without a date go last
+    const timeOf = (item: ShelfItem) => (item.date ? new Date(item.date).getTime() || 0 : 0);
+    return items.sort((a, b) => timeOf(b) - timeOf(a));
   } catch (error) {
     console.error('Failed to read shelf items:', error);
     return [];

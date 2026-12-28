@@ -13,7 +13,8 @@ export function ImageLightbox() {
       const target = e.target as HTMLElement;
       if (
         target.tagName === 'IMG' &&
-        target.closest('.prose-editorial')
+        (target.closest('.prose') || target.classList.contains('cursor-zoom-in')) &&
+        !target.closest('a, [role="dialog"]')
       ) {
         const img = target as HTMLImageElement;
         setSrc(img.src);

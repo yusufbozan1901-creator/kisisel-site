@@ -5,6 +5,7 @@ import Image from 'next/image';
 import * as Dialog from '@radix-ui/react-dialog';
 import { Star, X, Bookmark, Search, ArrowUpDown, Sparkles } from 'lucide-react';
 import type { ShelfItem } from '@/lib/schemas';
+import { normalizeForMatch } from '@/lib/utils';
 
 interface ShelfGridClientProps {
   readonly items: readonly ShelfItem[];
@@ -63,8 +64,8 @@ export function ShelfGridClient({ items }: ShelfGridClientProps) {
 
       // Search filter
       if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase().trim();
-        const text = `${item.title} ${item.description} ${item.category}`.toLowerCase();
+        const q = normalizeForMatch(searchQuery);
+        const text = normalizeForMatch(`${item.title} ${item.description} ${item.category}`);
         if (!text.includes(q)) return false;
       }
 
@@ -81,7 +82,7 @@ export function ShelfGridClient({ items }: ShelfGridClientProps) {
       if (sortBy === 'year') {
         return (parseInt(b.year || '0', 10) || 0) - (parseInt(a.year || '0', 10) || 0);
       }
-      return 0; // default order from filesystem
+      return 0; // items already arrive newest first
     });
 
     return result;
@@ -365,7 +366,7 @@ export function ShelfGridClient({ items }: ShelfGridClientProps) {
                 ) : null}
 
                 <div className="pt-4 border-t border-border flex items-center justify-between text-xs font-mono text-muted-foreground">
-                  <span>Güncelleme: {selectedItem.updatedAt}</span>
+                  <span>{selectedItem.updatedAt ? `Güncelleme: ${selectedItem.updatedAt}` : ''}</span>
                   <span>Kişisel Arşiv</span>
                 </div>
               </div>

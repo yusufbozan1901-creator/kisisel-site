@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { normalizeForMatch } from './utils';
 
 /**
  * Zod schema for Blog Post frontmatter and metadata.
@@ -123,7 +124,7 @@ export const ShelfItemSchema = z.object({
     .trim()
     .min(1, 'Eser türü zorunludur')
     .transform((val) => {
-      const lower = val.toLowerCase().trim();
+      const lower = normalizeForMatch(val);
       if (lower.includes('film') || lower === 'movie') return 'movie';
       if (lower.includes('kitap') || lower === 'book') return 'book';
       if (lower.includes('dizi') || lower === 'series') return 'series';
@@ -144,10 +145,10 @@ export const ShelfItemSchema = z.object({
     .trim()
     .min(1, 'Eser durumu zorunludur')
     .transform((val) => {
-      const lower = val.toLowerCase().trim();
+      const lower = normalizeForMatch(val);
       if (lower.includes('tamam') || lower === 'completed') return 'completed';
       if (lower.includes('okun') || lower === 'reading') return 'reading';
-      if (lower.includes('bas') || lower.includes('başyapıt') || lower === 'masterpiece') return 'masterpiece';
+      if (lower.includes('bas') || lower.includes('başyapit') || lower === 'masterpiece') return 'masterpiece';
       if (lower.includes('izle') || lower === 'watching') return 'watching';
       return 'invalid_status';
     })
@@ -163,7 +164,8 @@ export const ShelfItemSchema = z.object({
   poster: z.string().trim().optional().default(''),
   description: z.string().trim().default(''),
   year: z.union([z.string(), z.number()]).transform(String).optional().default('2026'),
-  updatedAt: z.string().trim().default('Bugün'),
+  updatedAt: z.string().trim().default(''),
+  date: z.string().optional().default(''),
   content: z.string().default(''),
   htmlContent: z.string().default(''),
 });

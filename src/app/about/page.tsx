@@ -8,7 +8,7 @@ import { getProfileData, getActiveSocialLinks } from '@/lib/profile';
 import { SocialLinks } from '@/components/common/social-links';
 
 export const metadata: Metadata = {
-  title: 'Hakkımda — Yusuf Bozan',
+  title: 'Hakkımda',
   description: 'Yusuf Bozan hakkında — Kişisel notlar, ilgi alanları ve bu köşenin ortaya çıkış hikayesi.',
   openGraph: {
     title: `Hakkımda | ${SITE_CONFIG.name}`,

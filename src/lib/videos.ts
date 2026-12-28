@@ -101,7 +101,9 @@ export async function getAllVideos(): Promise<VideoItem[]> {
       })
     );
 
-    return items;
+    return items.sort(
+      (a, b) => new Date(String(b.date)).getTime() - new Date(String(a.date)).getTime()
+    );
   } catch (error) {
     console.error('Failed to read videos:', error);
     return [];

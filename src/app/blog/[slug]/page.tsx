@@ -44,7 +44,7 @@ export async function generateMetadata({
     : `${SITE_CONFIG.url}/blog/${post.slug}/opengraph-image`;
 
   return {
-    title: `${post.title} | ${SITE_CONFIG.name}`,
+    title: post.title,
     description: post.description,
     metadataBase: new URL(SITE_CONFIG.url),
     alternates: {
