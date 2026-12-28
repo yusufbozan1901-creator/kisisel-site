@@ -1,9 +1,10 @@
 import { z } from 'zod';
+import { answer, forFriend, refuse } from '@/lib/friends/answer';
 import { addComment, countComments, deleteOwnComment, listComments } from '@/lib/friends/comments';
 import { getFriendShares } from '@/lib/friends/content';
+import { countLikes } from '@/lib/friends/likes';
 import { MAX_COMMENT_LENGTH } from '@/lib/friends/limits';
-import { isOverLimit, type Member } from '@/lib/members/members';
-import { getCurrentMember } from '@/lib/members/session';
+import { isOverLimit } from '@/lib/members/members';
 import { isFromThisSite } from '@/lib/request';
 import { excerpt } from '@/lib/stream';
 
@@ -18,24 +19,7 @@ const NewCommentSchema = z.object({
 
 const DeleteSchema = z.object({ target: ref, id: z.string().uuid() });
 
-const answer = (body: unknown, status = 200) =>
-  Response.json(body, { status, headers: { 'Cache-Control': 'private, no-store' } });
-
-const refuse = (error: string, status: number) => answer({ error }, status);
-
-/** Runs the work for approved friends only. */
-async function forFriend(work: (member: Member) => Promise<Response>): Promise<Response> {
-  try {
-    const member = await getCurrentMember();
-    if (member?.status !== 'approved') return refuse('Girişin kapanmış. Arkadaşlar sayfasından yeniden gir.', 401);
-    return await work(member);
-  } catch (error) {
-    console.error('Comments:', error);
-    return refuse('Şu an bağlantı kurulamadı. Biraz sonra tekrar dene.', 503);
-  }
-}
-
-/** Without a question: how many comments each share has. */
+/** Without a question: how many comments and likes each share has. */
 export async function GET(request: Request): Promise<Response> {
   return forFriend(async (member) => {
     const params = new URL(request.url).searchParams;
@@ -54,7 +38,8 @@ export async function GET(request: Request): Promise<Response> {
           }))
       );
     }
-    return answer(await countComments());
+    const [comments, likes] = await Promise.all([countComments(), countLikes(member.id)]);
+    return answer({ comments, likes });
   });
 }
 

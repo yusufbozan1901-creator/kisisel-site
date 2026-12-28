@@ -24,7 +24,7 @@ export default async function RegisterPage() {
         <RegisterForm />
         <p className="mt-7 max-w-md text-[0.9375rem] text-muted-foreground">
           Burada yazdıkların yalnızca seni tanıyıp onaylamam için saklanır. Yorum yazarsan adını ve yorumunu
-          onayladığım diğer arkadaşlarım da görür. Şifreni ben de göremem.
+          onayladığım diğer arkadaşlarım da görür. Neleri beğendiğini yalnızca ben görürüm. Şifreni ben de göremem.
           Hesabını istediğin zaman kendin silebilirsin.
         </p>
         <p className="mt-4">

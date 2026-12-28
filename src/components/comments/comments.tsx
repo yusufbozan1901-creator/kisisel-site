@@ -5,6 +5,7 @@ import type { CommentQuote, CommentView } from '@/lib/friends/comments';
 import { MAX_COMMENT_LENGTH } from '@/lib/friends/limits';
 import { cn, normalizeForMatch } from '@/lib/utils';
 import { COMMENTS_URL, setCount, useFriend } from './friend';
+import { LikeButton } from './like-button';
 
 const LINK = 'inline-flex min-h-11 items-center text-[0.9375rem] text-muted-foreground underline-offset-4 hover:text-foreground hover:underline';
 const INPUT = 'w-full rounded-lg border border-input bg-background px-3.5 py-2.5 text-base';
@@ -250,18 +251,21 @@ interface CommentsProps {
   readonly className?: string;
 }
 
-/** The conversation under a share. Shows nothing to visitors who are not signed in as a friend. */
+/** Likes and the conversation under a share. Shows nothing to visitors who are not signed in as a friend. */
 export function Comments({ target, title, className }: CommentsProps) {
-  const { isFriend, counts } = useFriend();
+  const { isFriend, comments } = useFriend();
   const [isOpen, setOpen] = React.useState(false);
   if (!isFriend) return null;
-  const count = counts[target] ?? 0;
+  const count = comments[target] ?? 0;
   const label = count > 0 ? `${count} yorum` : 'Yorum yap';
   return (
     <div className={className}>
-      <button type="button" className={LINK} aria-expanded={isOpen} aria-label={`${label}: ${title}`} onClick={() => setOpen(!isOpen)}>
-        {isOpen ? 'Yorumları kapat' : label}
-      </button>
+      <div className="flex flex-wrap items-center gap-x-6">
+        <LikeButton target={target} title={title} />
+        <button type="button" className={LINK} aria-expanded={isOpen} aria-label={`${label}: ${title}`} onClick={() => setOpen(!isOpen)}>
+          {isOpen ? 'Yorumları kapat' : label}
+        </button>
+      </div>
       {isOpen && <Thread target={target} />}
     </div>
   );

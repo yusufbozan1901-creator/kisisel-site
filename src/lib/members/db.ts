@@ -53,6 +53,14 @@ const SCHEMA = `
   );
   CREATE INDEX IF NOT EXISTS comments_target ON comments (target);
   CREATE INDEX IF NOT EXISTS comments_member ON comments (member_id);
+  CREATE TABLE IF NOT EXISTS likes (
+    target text NOT NULL,
+    member_id uuid NOT NULL REFERENCES members(id) ON DELETE CASCADE,
+    seen boolean NOT NULL DEFAULT false,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (target, member_id)
+  );
+  CREATE INDEX IF NOT EXISTS likes_member ON likes (member_id);
   CREATE TABLE IF NOT EXISTS photo_posts (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     kind text NOT NULL CHECK (kind IN ('photo', 'story')),

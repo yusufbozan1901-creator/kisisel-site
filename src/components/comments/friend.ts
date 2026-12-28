@@ -1,18 +1,25 @@
 'use client';
 
 import * as React from 'react';
+import type { LikeCount } from '@/lib/friends/likes';
 
 // Public pages are the same for everyone. Whether this visitor is a friend is only remembered in
 // their browser, to ask the server for comments or not; the server checks the sign-in every time.
 const KEY = 'arkadas';
 export const COMMENTS_URL = '/arkadas/yorumlar';
+export const LIKE_URL = '/arkadas/begeni';
 
-interface FriendState {
-  readonly isFriend: boolean;
-  readonly counts: Readonly<Record<string, number>>;
+interface Counts {
+  /** How many comments and likes each share has */
+  readonly comments: Readonly<Record<string, number>>;
+  readonly likes: Readonly<Record<string, LikeCount>>;
 }
 
-const NOBODY: FriendState = { isFriend: false, counts: {} };
+interface FriendState extends Counts {
+  readonly isFriend: boolean;
+}
+
+const NOBODY: FriendState = { isFriend: false, comments: {}, likes: {} };
 let state = NOBODY;
 let hasAsked = false;
 const listeners = new Set<() => void>();
@@ -42,7 +49,7 @@ async function load(): Promise<void> {
   hasAsked = true;
   try {
     const response = await fetch(COMMENTS_URL);
-    if (response.ok) update({ isFriend: true, counts: (await response.json()) as Record<string, number> });
+    if (response.ok) update({ isFriend: true, ...((await response.json()) as Counts) });
     else if (response.status === 401) setFriend(false);
     else hasAsked = false;
   } catch {
@@ -59,7 +66,11 @@ export function setFriend(isFriend: boolean): void {
 }
 
 export function setCount(target: string, count: number): void {
-  update({ ...state, counts: { ...state.counts, [target]: count } });
+  update({ ...state, comments: { ...state.comments, [target]: count } });
+}
+
+export function setLikeCount(target: string, count: LikeCount): void {
+  update({ ...state, likes: { ...state.likes, [target]: count } });
 }
 
 function subscribe(notify: () => void): () => void {

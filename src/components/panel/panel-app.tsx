@@ -31,6 +31,7 @@ import {
   type ShareOption,
 } from './forms';
 import { MemberRequests, MembersScreen, type MembersState } from './members';
+import { LikesScreen } from './likes';
 import { EditPhotoForm, NewPhotoForm, PhotoRow, type RunPhotoOperation } from './photos';
 import { goTo, setUnsaved, useScreen } from './navigation';
 
@@ -212,6 +213,7 @@ function HomeScreen({ data, members, onMembersChange }: HomeScreenProps) {
   const [query, setQuery] = React.useState('');
   const wanted = normalizeForMatch(query);
   const newComments = data.comments.filter(({ isNew }) => isNew).length;
+  const newLikes = data.likes.filter(({ isNew }) => isNew).length;
   const works = data.shelf.filter((work) => normalizeForMatch(work.title).includes(wanted));
 
   return (
@@ -231,6 +233,12 @@ function HomeScreen({ data, members, onMembersChange }: HomeScreenProps) {
         <a href={linkTo('yorumlar')} className="panel-quote">
           <b className="panel-row-text">{newComments} yeni yorum var</b>
           <span className="panel-link">Oku</span>
+        </a>
+      )}
+      {newLikes > 0 && (
+        <a href={linkTo('begeniler')} className="panel-quote">
+          <b className="panel-row-text">{newLikes} yeni beğeni var</b>
+          <span className="panel-link">Gör</span>
         </a>
       )}
       <h1>Ne eklemek istersin?</h1>
@@ -314,6 +322,17 @@ function HomeScreen({ data, members, onMembersChange }: HomeScreenProps) {
             <span className="panel-hint">{data.comments.length > 0 ? 'Oku, yanıtla ya da sil' : 'Henüz yorum yok'}</span>
           </div>
           <a className="panel-button" href={linkTo('yorumlar')} aria-label="Yorumlar: aç">
+            Aç
+          </a>
+        </div>
+      )}
+      {members.kind === 'on' && (
+        <div className="panel-row">
+          <div className="panel-row-text">
+            <b>Beğeniler</b>
+            <span className="panel-hint">{data.likes.length > 0 ? 'Kim neyi beğenmiş' : 'Henüz beğeni yok'}</span>
+          </div>
+          <a className="panel-button" href={linkTo('begeniler')} aria-label="Beğeniler: aç">
             Aç
           </a>
         </div>
@@ -458,6 +477,7 @@ export function PanelApp({ initialData, initialMembers }: PanelAppProps) {
       ...current,
       photos: result.photos,
       comments: current.comments.filter(({ target }) => target !== deleted),
+      likes: current.likes.filter(({ target }) => target !== deleted),
     }));
     setToast(message);
     goTo(HOME);
@@ -524,6 +544,10 @@ export function PanelApp({ initialData, initialMembers }: PanelAppProps) {
     if (screen === 'yorumlar' && members.kind === 'on') {
       const changeComments = (comments: PanelData['comments']) => setData((current) => ({ ...current, comments }));
       return <CommentsScreen comments={data.comments} onChange={changeComments} titleOf={titleOf} back={HOME} />;
+    }
+    if (screen === 'begeniler' && members.kind === 'on') {
+      const changeLikes = (likes: PanelData['likes']) => setData((current) => ({ ...current, likes }));
+      return <LikesScreen likes={data.likes} onChange={changeLikes} titleOf={titleOf} back={HOME} />;
     }
     if (screen === 'profil') return <ProfileForm key={key} initial={data.settings} back={HOME} onSave={save} />;
     if (screen === 'ayarlar') return <SettingsForm key={key} initial={data.settings} back={HOME} onSave={save} />;

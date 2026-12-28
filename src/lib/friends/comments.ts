@@ -149,7 +149,8 @@ export async function markCommentsSeen(ids: readonly string[]): Promise<void> {
   await query('UPDATE comments SET seen = true WHERE id = ANY($1::uuid[])', [ids]);
 }
 
-/** Removes the comments of a share, and of its episodes. */
-export async function deleteCommentsOf(ref: string): Promise<void> {
+/** Removes the comments and likes of a share, and of its episodes. */
+export async function deleteReactionsTo(ref: string): Promise<void> {
   await query("DELETE FROM comments WHERE split_part(target, '#', 1) = $1", [ref]);
+  await query("DELETE FROM likes WHERE split_part(target, '#', 1) = $1", [ref]);
 }

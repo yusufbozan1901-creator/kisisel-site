@@ -34,6 +34,16 @@ export interface OwnerComment {
   readonly quotedComment: string;
 }
 
+/** A like as the owner sees it in the panel */
+export interface OwnerLike {
+  /** The share, e.g. "raf/the-mentalist#2x8" */
+  readonly target: string;
+  readonly name: string;
+  readonly isNew: boolean;
+  /** ISO date */
+  readonly date: string;
+}
+
 export const AUDIENCES = ['everyone', 'friends'] as const;
 const audience = z.enum(AUDIENCES);
 
@@ -186,6 +196,7 @@ export interface OwnerPhotos {
 export interface PanelData {
   readonly photos: OwnerPhotos;
   readonly comments: readonly OwnerComment[];
+  readonly likes: readonly OwnerLike[];
   readonly shelf: readonly Saved<ShelfInput>[];
   readonly notes: readonly Saved<NoteInput>[];
   readonly videos: readonly Saved<VideoInput>[];

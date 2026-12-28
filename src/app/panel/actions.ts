@@ -14,6 +14,7 @@ import {
   recordFailure,
 } from '@/lib/panel/auth';
 import { deleteComment, listAllComments, markCommentsSeen, replyToComment } from '@/lib/friends/comments';
+import { listAllLikes, markLikesSeen } from '@/lib/friends/likes';
 import { MAX_COMMENT_LENGTH } from '@/lib/friends/limits';
 import { MAX_CAPTION_LENGTH, MAX_PHOTOS } from '@/lib/friends/photo-types';
 import { createPhotoPost, deletePhotoPost, isPhotosEnabled, setPhotoCaption } from '@/lib/friends/photos';
@@ -33,6 +34,7 @@ import {
   EntryInputSchema,
   ImageUploadSchema,
   type OwnerComment,
+  type OwnerLike,
   type OwnerPhotos,
   type PanelData,
   type PanelResult,
@@ -221,5 +223,18 @@ export async function photoAction(input: unknown): Promise<PhotosResult> {
   } catch (error) {
     console.error('Panel photos:', error);
     return { ok: false, error: 'İşlem yapılamadı. Tekrar dene.' };
+  }
+}
+
+/** Returns the likes again, or null when it did not work. */
+export async function likesSeenAction(until: unknown): Promise<OwnerLike[] | null> {
+  const date = z.string().datetime().safeParse(until);
+  if (!(await hasSession()) || !date.success || !isMembersEnabled()) return null;
+  try {
+    await markLikesSeen(date.data);
+    return await listAllLikes();
+  } catch (error) {
+    console.error('Panel likes:', error);
+    return null;
   }
 }

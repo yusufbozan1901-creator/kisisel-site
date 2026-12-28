@@ -1,6 +1,7 @@
 import { randomUUID } from 'crypto';
 import matter from 'gray-matter';
-import { deleteCommentsOf, listAllComments } from '../friends/comments';
+import { deleteReactionsTo, listAllComments } from '../friends/comments';
+import { listAllLikes } from '../friends/likes';
 import { isPhotosEnabled, listPhotoPosts } from '../friends/photos';
 import {
   deletePrivateEntry,
@@ -29,6 +30,7 @@ import {
   type ImageUpload,
   type NoteInput,
   type OwnerComment,
+  type OwnerLike,
   type OwnerPhotos,
   type PanelData,
   type PostInput,
@@ -235,6 +237,14 @@ async function readPrivate(): Promise<RawFile[]> {
   }
 }
 
+async function readLikes(): Promise<OwnerLike[]> {
+  if (!isMembersEnabled()) return [];
+  return listAllLikes().catch((error) => {
+    console.error('Panel likes:', error);
+    return [];
+  });
+}
+
 async function readComments(): Promise<OwnerComment[]> {
   if (!isMembersEnabled()) return [];
   return listAllComments().catch((error) => {
@@ -255,7 +265,7 @@ export async function readPhotos(): Promise<OwnerPhotos> {
 }
 
 async function toPanelData(snapshot: Snapshot): Promise<PanelData> {
-  const [ownRaf, ownAkis, ownVideolar, ownYazilar, settings, secret, comments, photos] = await Promise.all([
+  const [ownRaf, ownAkis, ownVideolar, ownYazilar, settings, secret, comments, likes, photos] = await Promise.all([
     readFolder(snapshot, 'raf'),
     readFolder(snapshot, 'akis'),
     readFolder(snapshot, 'videolar'),
@@ -263,11 +273,13 @@ async function toPanelData(snapshot: Snapshot): Promise<PanelData> {
     readSettings(snapshot),
     readPrivate(),
     readComments(),
+    readLikes(),
     readPhotos(),
   ]);
   const secretIn = (folder: string) => secret.filter(({ file }) => file.path.startsWith(`${PRIVATE_PREFIX}${folder}/`));
   return {
     comments,
+    likes,
     photos,
     shelf: newestFirst([...ownRaf, ...secretIn('raf')].map(toShelfEntry)),
     notes: newestFirst([...ownAkis, ...secretIn('akis')].map(toNoteEntry)),
@@ -542,8 +554,8 @@ export async function deleteEntry(file: { path: string; sha: string }): Promise<
   assertUnchanged(snapshot, file.path, file.sha);
   const next = await commitChanges(snapshot, [{ path: file.path, content: null }], `Panel: ${file.path} silindi`);
   if (isMembersEnabled()) {
-    // Left over comments are only seen in the panel, so this must not stop the deletion
-    await deleteCommentsOf(file.path.replace(/\.md$/, '')).catch((error) => console.error('Panel comments:', error));
+    // Left over comments and likes are only seen in the panel, so this must not stop the deletion
+    await deleteReactionsTo(file.path.replace(/\.md$/, '')).catch((error) => console.error('Panel comments:', error));
   }
   return toPanelData(next);
 }

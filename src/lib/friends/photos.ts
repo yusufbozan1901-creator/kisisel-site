@@ -76,10 +76,11 @@ export async function listPhotoPosts(kind: PhotoKind): Promise<PhotoPost[]> {
   return rows.map(({ id, caption, created_at, photos }) => ({ id, caption, date: created_at.toISOString(), photos }));
 }
 
-/** Deletes the share with its comments. The files go too, or are tried again by removeUnusedPhotos. */
+/** Deletes the share with its comments and likes. The files go too, or are tried again by removeUnusedPhotos. */
 export async function deletePhotoPost(id: string): Promise<void> {
   await transaction(async (client) => {
     await client.query('DELETE FROM comments WHERE target = $1', [`ozel/foto/${id}`]);
+    await client.query('DELETE FROM likes WHERE target = $1', [`ozel/foto/${id}`]);
     await client.query("UPDATE photos SET created_at = '-infinity' WHERE post_id = $1", [id]);
     await client.query('DELETE FROM photo_posts WHERE id = $1', [id]);
   });
