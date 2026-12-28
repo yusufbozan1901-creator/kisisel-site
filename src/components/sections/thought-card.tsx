@@ -1,23 +1,33 @@
 'use client';
 
 import * as React from 'react';
-import Image from 'next/image';
-import type { Thought } from '@/lib/thoughts';
-import { AudioPlayer } from '@/components/mdx/audio-player';
+import type { StreamEntry } from '@/lib/stream';
 import { ShareButton } from '@/components/common/share-button';
+import { StreamContent } from '@/components/thoughts/stream-content';
 import { ThoughtPermalink } from '@/components/thoughts/thought-permalink';
-import { Sparkles, Mic, Terminal, Quote, Copy, Check } from 'lucide-react';
+import { BookOpen, Check, Clapperboard, Copy, FileText, Sparkles, Tv, Video, type LucideIcon } from 'lucide-react';
+
+const ICONS: Record<StreamEntry['kind'], LucideIcon> = {
+  note: Sparkles,
+  movie: Clapperboard,
+  series: Tv,
+  book: BookOpen,
+  video: Video,
+  post: FileText,
+};
 
 interface ThoughtCardProps {
-  readonly thought: Thought;
+  readonly thought: StreamEntry;
 }
 
 export function ThoughtCard({ thought }: ThoughtCardProps) {
   const [copiedMarkdown, setCopiedMarkdown] = React.useState(false);
 
+  const shareText = [thought.title, thought.text].filter(Boolean).join('\n');
+
   const copyMarkdown = async () => {
     try {
-      await navigator.clipboard.writeText(thought.content);
+      await navigator.clipboard.writeText(shareText);
       setCopiedMarkdown(true);
       setTimeout(() => setCopiedMarkdown(false), 2000);
     } catch {
@@ -25,22 +35,11 @@ export function ThoughtCard({ thought }: ThoughtCardProps) {
     }
   };
 
-  const getThoughtIcon = () => {
-    if (thought.audio || thought.type === 'audio') {
-      return <Mic className="w-3.5 h-3.5 text-muted-foreground" />;
-    }
-    if (thought.type === 'code') {
-      return <Terminal className="w-3.5 h-3.5 text-muted-foreground" />;
-    }
-    if (thought.type === 'quote') {
-      return <Quote className="w-3.5 h-3.5 text-muted-foreground" />;
-    }
-    return <Sparkles className="w-3.5 h-3.5 text-muted-foreground" />;
-  };
+  const Icon = ICONS[thought.kind];
 
   return (
     <article
-      id={thought.slug}
+      id={thought.id}
       className="relative pl-6 sm:pl-8 group scroll-mt-28"
     >
       {/* Timeline Indicator Node */}
@@ -54,7 +53,7 @@ export function ThoughtCard({ thought }: ThoughtCardProps) {
         {/* Header Metadata */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            {getThoughtIcon()}
+            <Icon aria-hidden="true" className="w-3.5 h-3.5 text-muted-foreground" />
             <time
               dateTime={thought.date}
               className="text-xs font-mono text-muted-foreground"
@@ -64,7 +63,7 @@ export function ThoughtCard({ thought }: ThoughtCardProps) {
           </div>
 
           <div className="flex items-center gap-1.5 flex-wrap justify-end">
-            {thought.tags && thought.tags.length > 0 && (
+            {thought.tags.length > 0 && (
               <div className="flex items-center gap-1">
                 {thought.tags.map((tag) => (
                   <span
@@ -79,50 +78,18 @@ export function ThoughtCard({ thought }: ThoughtCardProps) {
           </div>
         </div>
 
-        {/* Optional Title */}
-        {thought.title && (
-          <h2 className="text-base font-semibold text-foreground tracking-tight">
-            {thought.title}
-          </h2>
-        )}
-
-        {/* Thought Body Content */}
-        <div
-          className="prose prose-zinc dark:prose-invert max-w-none text-foreground text-sm leading-relaxed prose-p:my-1.5 prose-a:underline prose-a:underline-offset-4"
-          dangerouslySetInnerHTML={{ __html: thought.htmlContent }}
-        />
-
-        {/* Optional Waveform Audio Player */}
-        {thought.audio && (
-          <div className="pt-1">
-            <AudioPlayer src={thought.audio} />
-          </div>
-        )}
-
-        {/* Optional Image */}
-        {thought.image && (
-          <div className="relative overflow-hidden rounded-xl border border-border bg-muted">
-            <Image
-              src={thought.image}
-              alt="Akış görseli"
-              width={720}
-              height={480}
-              unoptimized={thought.image.startsWith('http')}
-              className="w-full max-h-96 object-cover cursor-zoom-in hover:opacity-95 transition-opacity"
-            />
-          </div>
-        )}
+        <StreamContent entry={thought} />
 
         {/* Footer Actions */}
         <div className="pt-3 border-t border-border flex items-center justify-between text-xs text-muted-foreground">
-          <ThoughtPermalink slug={thought.slug} />
+          <ThoughtPermalink slug={thought.id} />
 
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={copyMarkdown}
               className="hover:text-foreground transition-colors flex items-center gap-1 px-2 py-1 rounded bg-muted border border-border text-[11px] font-mono"
-              title="Markdown Kopyala"
+              title="Metni kopyala"
             >
               {copiedMarkdown ? (
                 <>
@@ -139,8 +106,8 @@ export function ThoughtCard({ thought }: ThoughtCardProps) {
 
             <ShareButton
               title={`Yusuf Bozan — Akış (${thought.formattedDate})`}
-              text={thought.content.slice(0, 140)}
-              url={`/akis#${thought.slug}`}
+              text={shareText.slice(0, 140)}
+              url={`/akis#${thought.id}`}
             />
           </div>
         </div>

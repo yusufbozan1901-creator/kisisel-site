@@ -97,11 +97,27 @@ content:
           - name: note
             label: Notun
             type: text
+          - name: date
+            type: string
+            hidden: true
+          - name: feed
+            type: boolean
+            hidden: true
+            default: true
 
       - name: progress
         label: Neredesin?
         type: string
         description: "Örn. S02 veya s. 120. Dizilerde boş bırakırsan son not yazdığın bölüm gösterilir."
+
+      - name: finishedAt
+        type: string
+        hidden: true
+
+      - name: feed
+        type: boolean
+        hidden: true
+        default: true
 
       - name: category
         label: Kategoriler
@@ -170,6 +186,19 @@ content:
         type: image
         options:
           media: gorseller
+
+      - name: quote
+        type: object
+        hidden: true
+        fields:
+          - name: ref
+            type: string
+          - name: text
+            type: text
+          - name: source
+            type: string
+          - name: link
+            type: string
 
       - name: audio
         label: Ses Kaydı

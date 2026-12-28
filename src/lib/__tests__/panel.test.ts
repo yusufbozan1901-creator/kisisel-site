@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { checkPassword, createSession, getPanelConfig, isLockedOut, isValidSession, recordFailure } from '../panel/auth';
-import { serializeEntry, toShelfEntry, turkeyNow } from '../panel/content';
+import { serializeEntry, stampDates, toShelfEntry, turkeyNow } from '../panel/content';
 import { EntryInputSchema, type ShelfInput } from '../panel/types';
 import { parseFrontmatter } from '../frontmatter';
 import { ShelfItemSchema } from '../schemas';
@@ -16,9 +16,11 @@ const series: ShelfInput = {
   progress: '',
   categories: ['Suç', 'Dram'],
   year: '2008',
+  finishedAt: '',
+  feed: true,
   episodes: [
-    { season: 2, episode: 1, rating: 9.5, note: 'İkinci\n\nparagraf --- burada' },
-    { season: 1, episode: 3, rating: null, note: '' },
+    { season: 2, episode: 1, rating: 9.5, note: 'İkinci\n\nparagraf --- burada', date: '2026-12-01T10:00+03:00', feed: true },
+    { season: 1, episode: 3, rating: null, note: '', date: '', feed: false },
   ],
   body: 'Genel **yorum**',
 };
@@ -43,6 +45,17 @@ describe('panel files', () => {
     expect(data.custom).toBe('x');
     expect(data).not.toHaveProperty('year');
     expect(data).not.toHaveProperty('rating');
+  });
+
+  it('dates new episode notes and the moment a work is finished', () => {
+    const now = '2026-12-28T22:00+03:00';
+    const watching = stampDates(series, { status: 'İzleniyor' }, now);
+    expect(watching.episodes.map((episode) => episode.date)).toEqual(['2026-12-01T10:00+03:00', now]);
+    expect(watching.finishedAt).toBe('');
+    const done: ShelfInput = { ...series, status: 'Tamamlandı' };
+    expect(stampDates(done, { status: 'İzleniyor' }, now).finishedAt).toBe(now);
+    expect(stampDates(done, { status: 'Tamamlandı' }, now).finishedAt).toBe('');
+    expect(stampDates(done, null, now).finishedAt).toBe('');
   });
 
   it('dates new entries in Turkey time', () => {

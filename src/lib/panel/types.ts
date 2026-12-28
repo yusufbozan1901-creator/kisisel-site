@@ -26,6 +26,10 @@ export const EpisodeInputSchema = z.object({
   episode: z.number().int().min(0).max(9999),
   rating,
   note: text,
+  /** Empty until the server saves it for the first time */
+  date: line,
+  /** Whether it is shown in the Akış */
+  feed: z.boolean(),
 });
 
 export const ShelfInputSchema = z.object({
@@ -39,8 +43,18 @@ export const ShelfInputSchema = z.object({
   progress: line,
   categories: z.array(line).max(30),
   year: line,
+  finishedAt: line,
+  feed: z.boolean(),
   episodes: z.array(EpisodeInputSchema).max(2000),
   body: text,
+});
+
+/** Another share on the site (ref) or something from outside (text); all empty means no quote */
+export const QuoteInputSchema = z.object({
+  ref: z.string().regex(/^((akis|raf|videolar|yazilar)\/[^/\\#]+(#\d+x\d+)?)?$/),
+  text: z.string().trim().max(5000),
+  source: line,
+  link: z.string().trim().max(2000).regex(/^(https?:\/\/\S+)?$/i),
 });
 
 export const NoteInputSchema = z.object({
@@ -48,6 +62,7 @@ export const NoteInputSchema = z.object({
   file: existingFile('akis'),
   body: text,
   image: line,
+  quote: QuoteInputSchema,
 });
 
 export const VideoInputSchema = z.object({
@@ -100,6 +115,7 @@ export const ImageUploadSchema = z.object({
 
 export type EpisodeInput = z.infer<typeof EpisodeInputSchema>;
 export type ShelfInput = z.infer<typeof ShelfInputSchema>;
+export type QuoteInput = z.infer<typeof QuoteInputSchema>;
 export type NoteInput = z.infer<typeof NoteInputSchema>;
 export type VideoInput = z.infer<typeof VideoInputSchema>;
 export type PostInput = z.infer<typeof PostInputSchema>;

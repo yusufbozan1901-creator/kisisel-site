@@ -1,26 +1,25 @@
 import Link from 'next/link';
-import Image from 'next/image';
 import { ArrowRight } from 'lucide-react';
 import { HeroSection } from '@/components/sections/hero-section';
 import { NowBento } from '@/components/sections/now-bento';
 import { Container } from '@/components/ui/container';
 import { getAllPosts } from '@/lib/posts';
-import { getAllThoughts } from '@/lib/thoughts';
+import { getStream } from '@/lib/stream';
 import { getAllShelfItems, getInProgressItems } from '@/lib/shelf';
 import { getAllVideos } from '@/lib/videos';
 import { getProfileData, getActiveSocialLinks } from '@/lib/profile';
 import { getNowData } from '@/lib/now';
 import { formatDate } from '@/lib/utils';
 import { ShareButton } from '@/components/common/share-button';
+import { StreamContent } from '@/components/thoughts/stream-content';
 import { ThoughtPermalink } from '@/components/thoughts/thought-permalink';
 import { ImageLightbox } from '@/components/mdx/image-lightbox';
-import { AudioPlayer } from '@/components/mdx/audio-player';
 import { LiteYouTubeEmbed } from '@/components/videos/lite-youtube-embed';
 import { ShelfShowcase } from '@/components/shelf/shelf-showcase';
 
 export default async function HomePage() {
   const posts = getAllPosts();
-  const thoughts = await getAllThoughts();
+  const stream = await getStream();
   const shelfItems = await getAllShelfItems();
   const videos = await getAllVideos();
   const profile = await getProfileData();
@@ -28,7 +27,8 @@ export default async function HomePage() {
   const activeSocialLinks = getActiveSocialLinks(profile);
 
   const recentPosts = posts.slice(0, 3);
-  const recentThoughts = thoughts.slice(0, 3);
+  // Posts and videos have their own sections below
+  const recentThoughts = stream.filter(({ kind }) => kind !== 'post' && kind !== 'video').slice(0, 5);
   const recentShelfItems = shelfItems.slice(0, 4);
   const recentVideos = videos.slice(0, 2);
 
@@ -70,8 +70,8 @@ export default async function HomePage() {
             <div className="space-y-4">
               {recentThoughts.map((thought) => (
                 <div
-                  key={thought.slug}
-                  id={thought.slug}
+                  key={thought.id}
+                  id={thought.id}
                   className="scroll-mt-24 rounded-xl border border-border bg-card p-4 sm:p-5 transition-all duration-200 hover:border-foreground/30"
                 >
                   <div className="flex items-center justify-between gap-2 mb-2 text-xs font-mono text-muted-foreground">
@@ -79,38 +79,16 @@ export default async function HomePage() {
                       {thought.formattedDate}
                     </time>
                     <div className="flex items-center gap-1.5 flex-wrap justify-end">
-                      <ThoughtPermalink slug={thought.slug} />
+                      <ThoughtPermalink slug={thought.id} />
                       <ShareButton
                         title={`Yusuf Bozan — Akış (${thought.formattedDate})`}
-                        text={thought.content.slice(0, 140)}
-                        url={`/akis#${thought.slug}`}
+                        text={[thought.title, thought.text].filter(Boolean).join(': ').slice(0, 140)}
+                        url={`/akis#${thought.id}`}
                       />
                     </div>
                   </div>
 
-                    <div
-                      className="prose prose-zinc dark:prose-invert max-w-none text-foreground text-sm leading-relaxed prose-p:my-1"
-                      dangerouslySetInnerHTML={{ __html: thought.htmlContent }}
-                    />
-
-                    {thought.audio && (
-                      <div className="pt-2">
-                        <AudioPlayer src={thought.audio} />
-                      </div>
-                    )}
-
-                    {thought.image && (
-                      <div className="relative mt-3 overflow-hidden rounded-lg border border-border">
-                        <Image
-                          src={thought.image}
-                          alt="Akış görseli"
-                          width={720}
-                          height={480}
-                          unoptimized={thought.image.startsWith('http')}
-                          className="w-full max-h-72 object-cover cursor-zoom-in"
-                        />
-                      </div>
-                    )}
+                  <StreamContent entry={thought} />
                   </div>
                 ))}
             </div>

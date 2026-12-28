@@ -9,10 +9,12 @@ import {
   type ImageUpload,
   type NoteInput,
   type PostInput,
+  type QuoteInput,
   type SettingsInput,
   type ShelfInput,
   type VideoInput,
 } from '@/lib/panel/types';
+import { normalizeForMatch } from '@/lib/utils';
 import { ChoiceField, ImageField, RatingField, TextField, WritingField } from './fields';
 import { usePendingImages, type PendingImages } from './images';
 import { setUnsaved } from './navigation';
@@ -108,6 +110,17 @@ function useForm<T>(initial: T, { back, check, save, onDelete, deleteLabel = 'Bu
   return { draft, set, images, setError, frame };
 }
 
+function FeedField({ value, onChange }: { readonly value: boolean; readonly onChange: (value: boolean) => void }) {
+  return (
+    <ChoiceField
+      label="Akışta da görünsün mü?"
+      options={['Evet', 'Hayır']}
+      value={value ? 'Evet' : 'Hayır'}
+      onSelect={(choice) => onChange(choice === 'Evet')}
+    />
+  );
+}
+
 const SHELF_WORDS = {
   Film: { name: 'Filmin adı', image: 'Afiş', active: 'İzleniyor' },
   Dizi: { name: 'Dizinin adı', image: 'Afiş', active: 'İzleniyor' },
@@ -131,6 +144,11 @@ export function ShelfForm({ initial, back, onSave, onDelete }: FormProps<ShelfIn
 
   // Episode notes already show how far a series is; books and series without notes need a word
   const asksProgress = isActive(draft.status) && draft.type !== 'Film' && draft.episodes.length === 0;
+  const statuses = [
+    { value: words.active, label: draft.type === 'Kitap' ? 'Şu an okuyorum' : 'Şu an izliyorum' },
+    { value: 'Tamamlandı', label: 'Bitirdim' },
+    { value: 'Başyapıt', label: 'Bitirdim, başyapıt' },
+  ] as const;
   const status = isActive(draft.status) ? words.active : draft.status;
   const categories = [...new Set([...SHELF_CATEGORIES, ...draft.categories])];
 
@@ -140,9 +158,9 @@ export function ShelfForm({ initial, back, onSave, onDelete }: FormProps<ShelfIn
       <TextField label={words.name} value={draft.title} onChange={(title) => set({ title })} />
       <ChoiceField
         label="Durumu"
-        options={[words.active, 'Tamamlandı', 'Başyapıt']}
-        value={status}
-        onSelect={(value) => set({ status: value as ShelfInput['status'] })}
+        options={statuses.map(({ label }) => label)}
+        value={statuses.find(({ value }) => value === status)?.label ?? ''}
+        onSelect={(label) => set({ status: statuses.find((option) => option.label === label)?.value ?? draft.status })}
       />
       {asksProgress && (
         <TextField
@@ -166,6 +184,7 @@ export function ShelfForm({ initial, back, onSave, onDelete }: FormProps<ShelfIn
         onError={setError}
         onChange={(poster) => set({ poster })}
       />
+      <FeedField value={draft.feed} onChange={(feed) => set({ feed })} />
       <details>
         <summary>Tür ve çıkış yılı (istersen)</summary>
         <ChoiceField
@@ -202,6 +221,7 @@ export function EpisodeForm({ series, index, back, onSave }: EpisodeFormProps) {
     episode: String(existing?.episode ?? (last ? last.episode + 1 : 1)),
     rating: existing?.rating ?? null,
     note: existing?.note ?? '',
+    feed: existing?.feed ?? true,
   };
   const others = series.episodes.filter((_, position) => position !== index);
   const isNumber = (value: string) => /^\d{1,3}$/.test(value.trim());
@@ -222,6 +242,8 @@ export function EpisodeForm({ series, index, back, onSave }: EpisodeFormProps) {
         episode: Number(value.episode),
         rating: value.rating,
         note: value.note,
+        date: existing?.date ?? '',
+        feed: value.feed,
       };
       // From now on the latest episode tells the progress
       return onSave({ ...series, progress: '', episodes: [...others, saved] }, [], back);
@@ -243,21 +265,121 @@ export function EpisodeForm({ series, index, back, onSave }: EpisodeFormProps) {
         placeholder="Bu bölüm nasıldı?"
         onChange={(note) => set({ note })}
       />
+      <FeedField value={draft.feed} onChange={(feed) => set({ feed })} />
     </>
   );
 }
 
-export function NoteForm({ initial, back, onSave, onDelete }: FormProps<NoteInput>) {
+/** Something already shared, offered for quoting */
+export interface ShareOption {
+  readonly ref: string;
+  readonly title: string;
+  readonly detail: string;
+}
+
+const NO_QUOTE: QuoteInput = { ref: '', text: '', source: '', link: '' };
+const QUOTE_MODES = ['Alıntı yok', 'Kendi paylaşımım', 'Dışarıdan'] as const;
+
+function QuoteField({
+  value,
+  onChange,
+  shares,
+}: {
+  readonly value: QuoteInput;
+  readonly onChange: (value: QuoteInput) => void;
+  readonly shares: readonly ShareOption[];
+}) {
+  const [mode, setMode] = React.useState<string>(
+    value.ref ? QUOTE_MODES[1] : value.text ? QUOTE_MODES[2] : QUOTE_MODES[0]
+  );
+  const [query, setQuery] = React.useState('');
+  const wanted = normalizeForMatch(query);
+  const matches = shares
+    .filter(({ title, detail }) => normalizeForMatch(`${title} ${detail}`).includes(wanted))
+    .slice(0, 6);
+  const chosen = shares.find(({ ref }) => ref === value.ref);
+
+  return (
+    <>
+      <ChoiceField
+        label="Alıntı"
+        options={QUOTE_MODES}
+        value={mode}
+        onSelect={(next) => {
+          if (next === mode) return;
+          setMode(next);
+          onChange(NO_QUOTE);
+        }}
+      />
+      {mode === QUOTE_MODES[1] && value.ref && (
+        <div className="panel-quote">
+          <div className="panel-row-text">
+            <span className="panel-clamp">{chosen?.title ?? 'Bu paylaşım artık yok'}</span>
+            <span className="panel-hint">{chosen?.detail}</span>
+          </div>
+          <button type="button" className="panel-button" onClick={() => onChange(NO_QUOTE)}>
+            Değiştir
+          </button>
+        </div>
+      )}
+      {mode === QUOTE_MODES[1] && !value.ref && (
+        <>
+          <TextField label="Hangisi?" value={query} placeholder="Yazarak ara" onChange={setQuery} />
+          <div className="panel-options">
+            {matches.map((share) => (
+              <button key={share.ref} type="button" onClick={() => onChange({ ...NO_QUOTE, ref: share.ref })}>
+                <span className="panel-clamp">{share.title}</span>
+                <span className="panel-hint">{share.detail}</span>
+              </button>
+            ))}
+            {matches.length === 0 && <p className="panel-hint">Böyle bir paylaşımın yok.</p>}
+          </div>
+        </>
+      )}
+      {mode === QUOTE_MODES[2] && (
+        <>
+          <TextField label="Alıntıladığın söz" value={value.text} multiline onChange={(text) => onChange({ ...value, text })} />
+          <TextField
+            label="Kimden veya nereden? (istersen)"
+            value={value.source}
+            placeholder="Örn. Dostoyevski, Suç ve Ceza"
+            onChange={(source) => onChange({ ...value, source })}
+          />
+          <TextField
+            label="Bağlantısı (istersen)"
+            value={value.link}
+            inputMode="url"
+            placeholder="https://..."
+            onChange={(link) => onChange({ ...value, link })}
+          />
+        </>
+      )}
+    </>
+  );
+}
+
+export function NoteForm({
+  initial,
+  back,
+  onSave,
+  onDelete,
+  shares,
+}: FormProps<NoteInput> & { readonly shares: readonly ShareOption[] }) {
   const { draft, set, images, setError, frame } = useForm(initial, {
     back,
     onDelete,
-    check: ({ body, image }) => (body.trim() || image ? null : 'Önce notunu yaz.'),
+    check: ({ body, image, quote }) => {
+      if (quote.link.trim() && !/^https?:\/\/\S+$/i.test(quote.link.trim())) return 'Bağlantı https:// ile başlamalı.';
+      if (!quote.ref && !quote.text.trim() && (quote.source.trim() || quote.link.trim())) return 'Alıntıladığın sözü yaz.';
+      return body.trim() || image || quote.ref || quote.text.trim() ? null : 'Önce notunu yaz.';
+    },
     save: (value, uploads) => onSave(value, uploads, back),
   });
   return frame(
     initial.file ? 'Notu düzenle' : 'Kısa not',
     <>
       <WritingField label="Aklından ne geçiyor?" value={draft.body} onChange={(body) => set({ body })} />
+      <QuoteField value={draft.quote} shares={shares} onChange={(quote) => set({ quote })} />
       <ImageField
         label="Fotoğraf (istersen)"
         value={draft.image}

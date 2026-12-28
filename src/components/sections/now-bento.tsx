@@ -72,16 +72,19 @@ export function NowBento({ now, inProgress }: NowBentoProps) {
             <div className="space-y-2.5">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-mono text-muted-foreground tracking-wider uppercase font-semibold">
-                  ŞU AN RAFTA
+                  İZLEDİĞİM / OKUDUĞUM
                 </span>
                 <Bookmark className="w-3.5 h-3.5 text-muted-foreground" />
               </div>
               <ul className="divide-y divide-border">
                 {inProgress.slice(0, MAX_SHELF_ITEMS).map((item) => (
                   <li key={item.slug} className="flex items-center justify-between gap-2 py-2.5 first:pt-0">
-                    <span className="truncate text-sm font-semibold text-foreground tracking-tight">
+                    <Link
+                      href={`/rafim#${item.slug}`}
+                      className="truncate text-sm font-semibold text-foreground tracking-tight hover:underline underline-offset-4"
+                    >
                       {item.title}
-                    </span>
+                    </Link>
                     <span className="px-1.5 py-0.5 rounded bg-muted border border-border text-[10px] font-mono text-muted-foreground shrink-0">
                       {[TYPE_LABELS[item.type], item.progress].filter(Boolean).join(' • ')}
                     </span>

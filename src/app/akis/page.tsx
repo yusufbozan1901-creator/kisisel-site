@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { Container } from '@/components/ui/container';
-import { getAllThoughts } from '@/lib/thoughts';
+import { getStream } from '@/lib/stream';
 import { AkisStreamClient } from '@/components/thoughts/akis-stream-client';
 import { ImageLightbox } from '@/components/mdx/image-lightbox';
 import { SITE_CONFIG } from '@/config/site';
@@ -31,7 +31,7 @@ export const metadata: Metadata = {
 };
 
 export default async function AkisPage() {
-  const thoughts = await getAllThoughts();
+  const thoughts = await getStream();
 
   return (
     <div className="w-full py-10 sm:py-16 pb-24">
@@ -40,10 +40,10 @@ export default async function AkisPage() {
         {/* Page Header */}
         <section className="max-w-2xl mb-10 space-y-3">
           <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-foreground">
-            Düşünce Akışı & Mikro-Notlar
+            Akış
           </h1>
           <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-            Uzun yazılara dönüşmeyen anlık düşünceler, ses kayıtları, altını çizdiğim alıntılar ve zihnimden geçen günlük notlar.
+            Aklımdan geçenler, izlediklerim, okuduklarım ve alıntılarım; hepsi sırasıyla burada.
           </p>
         </section>
 

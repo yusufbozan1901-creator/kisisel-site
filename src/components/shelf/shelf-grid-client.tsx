@@ -18,6 +18,28 @@ export function ShelfGridClient({ items }: ShelfGridClientProps) {
   const [sortBy, setSortBy] = React.useState<'latest' | 'rating' | 'year'>('latest');
   const [selectedItem, setSelectedItem] = React.useState<ShelfItem | null>(null);
 
+  // Links such as /rafim#the-mentalist open that entry
+  React.useEffect(() => {
+    const openFromAddress = () => {
+      const slug = decodeURIComponent(window.location.hash.slice(1));
+      const linked = items.find((item) => item.slug === slug);
+      if (linked) setSelectedItem(linked);
+    };
+    const frame = requestAnimationFrame(openFromAddress);
+    window.addEventListener('hashchange', openFromAddress);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('hashchange', openFromAddress);
+    };
+  }, [items]);
+
+  const closeItem = () => {
+    setSelectedItem(null);
+    if (window.location.hash) window.history.replaceState(null, '', window.location.pathname);
+  };
+
+  const inProgress = items.filter((item) => item.status === 'watching' || item.status === 'reading');
+
   // Counts normalizing type safely
   const movieCount = React.useMemo(
     () => items.filter((i) => i.type?.toLowerCase().includes('film') || i.type === 'movie').length,
@@ -90,6 +112,50 @@ export function ShelfGridClient({ items }: ShelfGridClientProps) {
 
   return (
     <div className="space-y-8">
+      {inProgress.length > 0 && (
+        <section aria-labelledby="su-an" className="space-y-3">
+          <h2 id="su-an" className="text-lg font-semibold text-foreground">
+            Şu an izlediklerim ve okuduklarım
+          </h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {inProgress.map((item) => {
+              const lastNote = item.episodes.at(-1)?.note || item.description || item.content;
+              return (
+                <button
+                  key={item.slug}
+                  type="button"
+                  onClick={() => setSelectedItem(item)}
+                  className="flex gap-4 p-4 rounded-xl border border-border bg-card text-left hover:border-foreground/30 transition-colors"
+                >
+                  <span className="relative w-20 h-[120px] shrink-0 overflow-hidden rounded-lg bg-muted">
+                    {item.poster && (
+                      <Image
+                        src={item.poster}
+                        alt=""
+                        fill
+                        sizes="80px"
+                        unoptimized={item.poster.startsWith('http')}
+                        className="object-cover"
+                      />
+                    )}
+                  </span>
+                  <span className="min-w-0 flex-1 space-y-1.5">
+                    <span className="block text-xs text-muted-foreground">
+                      {getTypeLabel(item.type)} • {item.status === 'reading' ? 'Okuyorum' : 'İzliyorum'}
+                    </span>
+                    <span className="block text-base font-semibold text-foreground break-words">{item.title}</span>
+                    {item.progress && <span className="block text-sm text-foreground">{item.progress}</span>}
+                    {lastNote && (
+                      <span className="block text-sm text-muted-foreground line-clamp-2 break-words">{lastNote}</span>
+                    )}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
       {/* Controls Bar */}
       <section className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-3 bg-muted border border-border rounded-xl">
         {/* Type Filter Pills */}
@@ -279,7 +345,7 @@ export function ShelfGridClient({ items }: ShelfGridClientProps) {
         </div>
       )}
 
-      <ShelfDetailDialog item={selectedItem} onClose={() => setSelectedItem(null)} />
+      <ShelfDetailDialog item={selectedItem} onClose={closeItem} />
     </div>
   );
 }

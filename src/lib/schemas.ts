@@ -50,6 +50,16 @@ export const ThoughtFrontmatterSchema = z.object({
     .optional()
     .default([]),
   type: z.enum(['all', 'audio', 'code', 'quote', 'note']).optional().default('note'),
+  /** Either another share on this site (ref) or something from outside (text) */
+  quote: z
+    .object({
+      ref: z.string().trim().default(''),
+      text: z.string().trim().default(''),
+      source: z.string().trim().default(''),
+      link: z.string().trim().default(''),
+    })
+    .optional()
+    .catch(undefined),
 });
 
 export type ThoughtFrontmatter = z.infer<typeof ThoughtFrontmatterSchema>;
@@ -88,6 +98,11 @@ const RatingSchema = z
     return rating === 10 ? '10' : rating.toFixed(1);
   });
 
+const DateTextSchema = z
+  .union([z.string(), z.date()])
+  .optional()
+  .transform((val) => (val instanceof Date ? val.toISOString() : (val ?? '').trim()));
+
 /**
  * A note about a single episode, stored inside its series.
  */
@@ -97,6 +112,10 @@ export const EpisodeSchema = z.object({
   rating: RatingSchema,
   note: z.string().trim().default(''),
   noteHtml: z.string().default(''),
+  /** When the note was shared */
+  date: DateTextSchema,
+  /** false keeps it off the Akış */
+  feed: z.boolean().catch(true).default(true),
 });
 
 export type Episode = z.infer<typeof EpisodeSchema>;
@@ -142,6 +161,10 @@ export const ShelfItemSchema = z.object({
     })
     .pipe(z.enum(['completed', 'reading', 'masterpiece', 'watching'])),
   progress: z.union([z.string(), z.number()]).transform((val) => String(val).trim()).optional().default(''),
+  /** Set when something being watched or read is finished */
+  finishedAt: DateTextSchema,
+  /** false keeps it off the Akış */
+  feed: z.boolean().catch(true).default(true),
   // An incomplete episode is skipped instead of hiding the whole series
   episodes: z
     .array(z.unknown())

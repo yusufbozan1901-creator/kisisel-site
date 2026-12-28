@@ -66,3 +66,11 @@ textarea.panel-long { min-height: 50vh; }
 .panel details { margin-top: 22px; }
 .panel summary { cursor: pointer; color: var(--p-muted); padding: 10px 0; }
 .panel-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 50; width: max-content; max-width: calc(100% - 32px); padding: 12px 18px; border-radius: 10px; background: var(--p-text); color: var(--p-bg); font-weight: 500; }
+
+.panel-meta { display: flex; align-items: center; gap: 14px; }
+.panel-now { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.panel h2 + .panel-now { margin-top: 0; }
+.panel-quote { display: flex; align-items: center; gap: 14px; margin-top: 12px; padding: 12px 14px; border: 1px solid var(--p-line); border-radius: 10px; background: var(--p-surface); }
+.panel-options { display: grid; gap: 8px; margin-top: 10px; }
+.panel-options button { padding: 10px 14px; min-height: 48px; text-align: left; border: 1px solid var(--p-line); border-radius: 10px; background: var(--p-surface); }
+.panel-options button:hover { border-color: var(--p-accent); }

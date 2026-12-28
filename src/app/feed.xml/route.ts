@@ -1,5 +1,5 @@
 import { getAllPosts } from '@/lib/posts';
-import { getAllThoughts } from '@/lib/thoughts';
+import { getStream } from '@/lib/stream';
 import { SITE_CONFIG } from '@/config/site';
 
 export const dynamic = 'force-static';
@@ -19,7 +19,7 @@ interface FeedItem {
 export async function GET(): Promise<Response> {
   const baseUrl = SITE_CONFIG.url;
   const posts = getAllPosts();
-  const thoughts = await getAllThoughts();
+  const thoughts = (await getStream()).filter(({ kind }) => kind !== 'post');
 
   const feedItems: FeedItem[] = [];
 
@@ -40,9 +40,9 @@ export async function GET(): Promise<Response> {
     });
   });
 
-  // 2. Timeline Notes (Akis thoughts)
+  // 2. Everything else shared in the Akış
   thoughts.forEach((thought) => {
-    const thoughtUrl = `${baseUrl}/akis#${thought.slug}`;
+    const thoughtUrl = `${baseUrl}/akis#${thought.id}`;
     const dateObj = new Date(thought.date);
     const pubDate = isNaN(dateObj.getTime()) ? new Date().toUTCString() : dateObj.toUTCString();
     const timestamp = isNaN(dateObj.getTime()) ? 0 : dateObj.getTime();
@@ -55,7 +55,7 @@ export async function GET(): Promise<Response> {
       title,
       link: thoughtUrl,
       guid: thoughtUrl,
-      description: thought.content,
+      description: [thought.label, thought.rating && `${thought.rating}/10`, thought.text].filter(Boolean).join(' • '),
       pubDate,
       timestamp,
     });

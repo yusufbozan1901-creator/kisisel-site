@@ -9,5 +9,6 @@ episodes:
     episode: 8
     rating: 7.8
     note: iyiydi
+    date: '2026-12-28T20:59+03:00'
 ---
 

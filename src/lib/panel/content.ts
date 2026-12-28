@@ -41,6 +41,9 @@ function pick<T extends string>(options: readonly T[], value: unknown, fallback:
   return options.find((option) => normalizeForMatch(option) === wanted) ?? fallback;
 }
 
+/** A date as it should be written back to the file */
+const dateText = (value: unknown): string => (value instanceof Date ? value.toISOString() : str(value));
+
 /** ISO date for sorting and display; dates saved without an offset are Turkey time. */
 function toIsoDate(value: unknown): string {
   if (value instanceof Date) return value.toISOString();
@@ -94,12 +97,16 @@ export function toShelfEntry({ file, data, body }: RawFile): Saved<ShelfInput> {
     progress: str(data.progress),
     categories: categories.map((category) => category.trim()).filter(Boolean),
     year: str(data.year),
+    finishedAt: dateText(data.finishedAt),
+    feed: data.feed !== false,
     episodes: episodes.filter(isObject).flatMap((episode) => {
       const parsed = EpisodeInputSchema.safeParse({
         season: Number(episode.season ?? NaN),
         episode: Number(episode.episode ?? NaN),
         rating: toRating(episode.rating),
         note: str(episode.note),
+        date: dateText(episode.date),
+        feed: episode.feed !== false,
       });
       return parsed.success ? [parsed.data] : [];
     }),
@@ -108,7 +115,15 @@ export function toShelfEntry({ file, data, body }: RawFile): Saved<ShelfInput> {
 }
 
 function toNoteEntry({ file, data, body }: RawFile): Saved<NoteInput> {
-  return { kind: 'note', file, date: toIsoDate(data.date), body, image: str(data.image) };
+  const quote = isObject(data.quote) ? data.quote : {};
+  return {
+    kind: 'note',
+    file,
+    date: toIsoDate(data.date),
+    body,
+    image: str(data.image),
+    quote: { ref: str(quote.ref), text: str(quote.text), source: str(quote.source), link: str(quote.link) },
+  };
 }
 
 function toVideoEntry({ file, data, body }: RawFile): Saved<VideoInput> {
@@ -212,18 +227,44 @@ export function toFileParts(input: Exclude<EntryInput, SettingsInput>): { data: 
           progress: input.progress,
           category: input.categories,
           year: input.year,
+          finishedAt: input.finishedAt,
+          // Only the exception is written
+          feed: input.feed ? null : false,
           episodes: [...input.episodes]
             .sort((a, b) => a.season - b.season || a.episode - b.episode)
-            .map((episode) => mergeData({}, { ...episode, note: episode.note.replace(/\r\n/g, '\n').trim() })),
+            .map((episode) => mergeData({}, {
+                ...episode,
+                note: episode.note.replace(/\r\n/g, '\n').trim(),
+                feed: episode.feed ? null : false,
+              })),
         },
       };
     case 'note':
-      return { body, data: { image: input.image } };
+      return {
+        body,
+        data: {
+          image: input.image,
+          quote: input.quote.ref ? { ref: input.quote.ref } : input.quote.text ? mergeData({}, { ...input.quote, ref: '' }) : null,
+        },
+      };
     case 'video':
       return { body, data: { title: input.title, youtubeId: input.link } };
     case 'post':
       return { body, data: { title: input.title, summary: input.summary, image: input.image } };
   }
+}
+
+/** Dates new episode notes, and the moment something being watched or read is finished. */
+export function stampDates(input: ShelfInput, previous: Data | null, now: string): ShelfInput {
+  const isActive = (status: unknown) => /izle|oku/.test(normalizeForMatch(str(status)));
+  let finishedAt = input.finishedAt;
+  if (isActive(input.status)) finishedAt = '';
+  else if (!finishedAt && previous && isActive(previous.status)) finishedAt = now;
+  return {
+    ...input,
+    finishedAt,
+    episodes: input.episodes.map((episode) => ({ ...episode, date: episode.date || now })),
+  };
 }
 
 export function serializeEntry(current: Data, input: Exclude<EntryInput, SettingsInput>): string {
@@ -303,21 +344,21 @@ export async function saveEntry(rawInput: EntryInput, images: readonly ImageUplo
     return toPanelData(await commitChanges(snapshot, changes, 'Panel: site ayarları güncellendi'));
   }
 
-  if (input.kind === 'note' && !input.body.trim() && !input.image) throw new PanelError('Önce notunu yaz.');
+  if (input.kind === 'note' && !input.body.trim() && !input.image && !input.quote.ref && !input.quote.text) throw new PanelError('Önce notunu yaz.');
 
+  const now = turkeyNow();
   const label = input.kind === 'note' ? 'not' : input.title;
   if (input.file) {
     assertUnchanged(snapshot, input.file.path, input.file.sha);
     const { data } = parseFrontmatter(await readBlob(input.file.sha));
-    changes.push({ path: input.file.path, content: serializeEntry(data, input) });
+    changes.push({ path: input.file.path, content: serializeEntry(data, input.kind === 'shelf' ? stampDates(input, data, now) : input) });
     return toPanelData(await commitChanges(snapshot, changes, `Panel: ${label} güncellendi`));
   }
 
-  const date = turkeyNow();
   const folder = { shelf: 'raf', note: 'akis', video: 'videolar', post: 'yazilar' }[input.kind];
-  const name = input.kind === 'note' ? date.slice(0, 16).replace(/[T:]/g, '-') : turkishSlugify(input.title);
+  const name = input.kind === 'note' ? now.slice(0, 16).replace(/[T:]/g, '-') : turkishSlugify(input.title);
   const path = freePath(snapshot, folder, name, 'md');
-  changes.push({ path, content: serializeEntry({ date }, input) });
+  changes.push({ path, content: serializeEntry({ date: now }, input.kind === 'shelf' ? stampDates(input, null, now) : input) });
   return toPanelData(await commitChanges(snapshot, changes, `Panel: ${label} eklendi`));
 }
 

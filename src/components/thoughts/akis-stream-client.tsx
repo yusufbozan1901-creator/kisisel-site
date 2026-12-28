@@ -1,17 +1,29 @@
 'use client';
 
 import * as React from 'react';
-import type { Thought } from '@/lib/thoughts';
+import type { StreamEntry, StreamKind } from '@/lib/stream';
 import { ThoughtCard } from '@/components/sections/thought-card';
 import { X, Calendar, Tag } from 'lucide-react';
 
 interface AkisStreamClientProps {
-  readonly thoughts: readonly Thought[];
+  readonly thoughts: readonly StreamEntry[];
 }
+
+const KIND_LABELS: Record<StreamKind, string> = {
+  note: 'Notlar',
+  series: 'Diziler',
+  movie: 'Filmler',
+  book: 'Kitaplar',
+  video: 'Videolar',
+  post: 'Yazılar',
+};
 
 export function AkisStreamClient({ thoughts }: AkisStreamClientProps) {
   const [selectedTag, setSelectedTag] = React.useState<string | null>(null);
   const [selectedMonth, setSelectedMonth] = React.useState<string | null>(null);
+
+  const [selectedKind, setSelectedKind] = React.useState<StreamKind | null>(null);
+  const kinds = (Object.keys(KIND_LABELS) as StreamKind[]).filter((kind) => thoughts.some((t) => t.kind === kind));
 
   // Compute tag frequencies
   const tagCounts = React.useMemo(() => {
@@ -48,6 +60,8 @@ export function AkisStreamClient({ thoughts }: AkisStreamClientProps) {
   // Filter thoughts based on active filters
   const filteredThoughts = React.useMemo(() => {
     return thoughts.filter((t) => {
+      if (selectedKind && t.kind !== selectedKind) return false;
+
       // 1. Tag filter
       if (selectedTag) {
         if (!t.tags || !t.tags.includes(selectedTag)) return false;
@@ -70,7 +84,7 @@ export function AkisStreamClient({ thoughts }: AkisStreamClientProps) {
 
       return true;
     });
-  }, [thoughts, selectedTag, selectedMonth]);
+  }, [thoughts, selectedKind, selectedTag, selectedMonth]);
 
   const clearAllFilters = () => {
     setSelectedTag(null);
@@ -83,6 +97,26 @@ export function AkisStreamClient({ thoughts }: AkisStreamClientProps) {
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
       {/* LEFT COLUMN: Main Stream (Approx 70% width on Desktop) */}
       <div className="lg:col-span-8 flex flex-col space-y-8">
+        {kinds.length > 1 && (
+          <div role="group" aria-label="Akışı süz" className="flex flex-wrap gap-2">
+            {[null, ...kinds].map((kind) => (
+              <button
+                key={kind ?? 'all'}
+                type="button"
+                aria-pressed={selectedKind === kind}
+                onClick={() => setSelectedKind(kind)}
+                className={`min-h-10 px-3.5 rounded-lg border text-sm transition-colors ${
+                  selectedKind === kind
+                    ? 'bg-foreground border-foreground text-background font-medium'
+                    : 'bg-card border-border text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                {kind ? KIND_LABELS[kind] : 'Hepsi'}
+              </button>
+            ))}
+          </div>
+        )}
+
         {/* Active Filter Pill Bar */}
         {hasActiveFilter && (
           <div className="flex items-center justify-between px-3 py-2 rounded-lg bg-muted border border-border text-xs text-muted-foreground">
@@ -113,7 +147,7 @@ export function AkisStreamClient({ thoughts }: AkisStreamClientProps) {
         {/* Timeline Feed Container */}
         {filteredThoughts.length === 0 ? (
           <div className="text-center py-16 p-8 rounded-xl border border-dashed border-border bg-card text-muted-foreground text-xs">
-            Seçilen kriterlere uygun akış notu bulunamadı.
+            Seçilen kriterlere uygun paylaşım bulunamadı.
           </div>
         ) : (
           <div className="relative flex flex-col space-y-8 pl-4 sm:pl-6 my-2">
@@ -124,7 +158,7 @@ export function AkisStreamClient({ thoughts }: AkisStreamClientProps) {
             />
 
             {filteredThoughts.map((thought) => (
-              <ThoughtCard key={thought.slug} thought={thought} />
+              <ThoughtCard key={thought.id} thought={thought} />
             ))}
           </div>
         )}
@@ -176,7 +210,7 @@ export function AkisStreamClient({ thoughts }: AkisStreamClientProps) {
                 <span>ZAMAN ARŞİVİ</span>
               </h2>
               <span className="text-[11px] font-mono text-muted-foreground">
-                {thoughts.length} Not
+                {thoughts.length} Paylaşım
               </span>
             </div>
             <ul className="space-y-1 pt-1">
@@ -195,7 +229,7 @@ export function AkisStreamClient({ thoughts }: AkisStreamClientProps) {
                     >
                       <span>{month}</span>
                       <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-muted text-muted-foreground">
-                        {count} not
+                        {count}
                       </span>
                     </button>
                   </li>

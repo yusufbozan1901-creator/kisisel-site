@@ -23,6 +23,7 @@ import {
   ShelfForm,
   VideoForm,
   type SaveEntry,
+  type ShareOption,
 } from './forms';
 import { goTo, setUnsaved, useScreen } from './navigation';
 
@@ -33,6 +34,9 @@ const HOME = '#/';
 const linkTo = (...parts: string[]) => `#/${parts.map(encodeURIComponent).join('/')}`;
 const openLink = (entry: AnyEntry) => linkTo('ac', entry.file.path);
 const editLink = (entry: AnyEntry) => linkTo('duzenle', entry.file.path);
+
+const slugOf = (entry: AnyEntry) => entry.file.path.replace(/\.md$/, '');
+const quoteLink = (ref: string) => linkTo('yeni', 'not', ref);
 
 const isActive = (work: Work) => work.status === 'İzleniyor' || work.status === 'Okunuyor';
 const formatRating = (value: number) => (value === 10 ? '10' : value.toFixed(1));
@@ -56,9 +60,35 @@ function emptyWork(type: ShelfInput['type']): ShelfInput {
     progress: '',
     categories: [],
     year: '',
+    finishedAt: '',
+    feed: true,
     episodes: [],
     body: '',
   };
+}
+
+/** Everything that can be quoted in a note, newest first. */
+function listShares(data: PanelData): ShareOption[] {
+  const shares: (ShareOption & { date: string })[] = [
+    ...data.notes.map((note) => ({
+      ref: slugOf(note),
+      title: noteText(note.body),
+      detail: `Not · ${formatDay(note.date)}`,
+      date: note.date,
+    })),
+    ...data.shelf.flatMap((work) => [
+      { ref: slugOf(work), title: work.title, detail: work.type, date: work.date },
+      ...work.episodes.map((episode) => ({
+        ref: `${slugOf(work)}#${episode.season}x${episode.episode}`,
+        title: [work.title, episode.note].filter(Boolean).join(': '),
+        detail: `${episode.season}. sezon ${episode.episode}. bölüm`,
+        date: episode.date ? new Date(episode.date).toISOString() : work.date,
+      })),
+    ]),
+    ...data.videos.map((video) => ({ ref: slugOf(video), title: video.title, detail: 'Video', date: video.date })),
+    ...data.posts.map((post) => ({ ref: slugOf(post), title: post.title, detail: 'Uzun yazı', date: post.date })),
+  ];
+  return shares.sort((a, b) => b.date.localeCompare(a.date));
 }
 
 /** Shows the first few rows and the rest on request. */
@@ -113,14 +143,25 @@ function WorkRow({ work }: { readonly work: Work }) {
   );
 }
 
-function TextRow({ text, date, href }: { readonly text: string; readonly date: string; readonly href: string }) {
+interface TextRowProps {
+  readonly text: string;
+  readonly date: string;
+  readonly entry: AnyEntry;
+}
+
+function TextRow({ text, date, entry }: TextRowProps) {
   return (
     <>
       <div className="panel-row-text">
         <span className="panel-clamp">{text}</span>
-        <span className="panel-hint">{formatDay(date)}</span>
+        <span className="panel-meta">
+          <span className="panel-hint">{formatDay(date)}</span>
+          <a className="panel-link" href={quoteLink(slugOf(entry))} aria-label={`Alıntıla: ${text.slice(0, 60)}`}>
+            Alıntıla
+          </a>
+        </span>
       </div>
-      <a className="panel-button" href={href} aria-label={`Aç: ${text.slice(0, 60)}`}>
+      <a className="panel-button" href={openLink(entry)} aria-label={`Aç: ${text.slice(0, 60)}`}>
         Aç
       </a>
     </>
@@ -158,11 +199,24 @@ function HomeScreen({ data }: { readonly data: PanelData }) {
 
       {data.shelf.length > 8 && <TextField label="Rafında ara" value={query} onChange={setQuery} />}
       <Rows
-        title="Devam ettiklerin"
+        title="Şu an izlediklerin ve okudukların"
         entries={works.filter(isActive)}
         limit={8}
         render={(work) => <WorkRow work={work} />}
       />
+      {!wanted && (
+        <div className="panel-now">
+          <a href={linkTo('yeni', 'dizi', 'simdi')} className="panel-button">
+            + İzlediğim dizi
+          </a>
+          <a href={linkTo('yeni', 'film', 'simdi')} className="panel-button">
+            + İzlediğim film
+          </a>
+          <a href={linkTo('yeni', 'kitap', 'simdi')} className="panel-button">
+            + Okuduğum kitap
+          </a>
+        </div>
+      )}
       <Rows
         title="Bitirdiklerin"
         entries={works.filter((work) => !isActive(work))}
@@ -173,19 +227,19 @@ function HomeScreen({ data }: { readonly data: PanelData }) {
         title="Notların"
         entries={data.notes}
         limit={3}
-        render={(note) => <TextRow text={noteText(note.body)} date={note.date} href={openLink(note)} />}
+        render={(note) => <TextRow text={noteText(note.body)} date={note.date} entry={note} />}
       />
       <Rows
         title="Videoların"
         entries={data.videos}
         limit={3}
-        render={(video) => <TextRow text={video.title} date={video.date} href={openLink(video)} />}
+        render={(video) => <TextRow text={video.title} date={video.date} entry={video} />}
       />
       <Rows
         title="Uzun yazıların"
         entries={data.posts}
         limit={3}
-        render={(post) => <TextRow text={post.title} date={post.date} href={openLink(post)} />}
+        render={(post) => <TextRow text={post.title} date={post.date} entry={post} />}
       />
 
       <h2>Sitenin geneli</h2>
@@ -228,6 +282,13 @@ function SeriesScreen({ series }: { readonly series: Work }) {
                 .filter(Boolean)
                 .join(' · ')}
             </span>
+            <a
+              className="panel-link"
+              href={quoteLink(`${slugOf(series)}#${episode.season}x${episode.episode}`)}
+              aria-label={`${episode.season}. sezon ${episode.episode}. bölüm: alıntıla`}
+            >
+              Alıntıla
+            </a>
           </div>
           <a
             className="panel-button"
@@ -281,13 +342,15 @@ export function PanelApp({ initialData }: { readonly initialData: PanelData }) {
   const removeEntry = (entry: AnyEntry) => async () =>
     finish(await deleteAction(entry.file), 'Silindi. Birkaç dakika içinde sitenden kalkar.', HOME);
 
+  const shares = listShares(data);
+
   const editForm = (entry: AnyEntry) => {
     const shared = { onSave: save, onDelete: removeEntry(entry) };
     switch (entry.kind) {
       case 'shelf':
         return <ShelfForm key={key} initial={entry} back={entry.type === 'Dizi' ? openLink(entry) : HOME} {...shared} />;
       case 'note':
-        return <NoteForm key={key} initial={entry} back={HOME} {...shared} />;
+        return <NoteForm key={key} initial={entry} back={HOME} shares={shares.filter(({ ref }) => ref !== slugOf(entry))} {...shared} />;
       case 'video':
         return <VideoForm key={key} initial={entry} back={HOME} {...shared} />;
       case 'post':
@@ -299,9 +362,15 @@ export function PanelApp({ initialData }: { readonly initialData: PanelData }) {
     if (screen === 'yeni') {
       const shared = { back: HOME, onSave: save };
       const type = WORK_TYPES[target];
-      if (type) return <ShelfForm key={key} initial={emptyWork(type)} {...shared} />;
+      if (type) {
+        const work = emptyWork(type);
+        const initial = extra === 'simdi' && type === 'Film' ? { ...work, status: 'İzleniyor' as const } : work;
+        return <ShelfForm key={key} initial={initial} {...shared} />;
+      }
       if (target === 'not') {
-        return <NoteForm key={key} initial={{ kind: 'note', file: null, body: '', image: '' }} {...shared} />;
+        const quote = { ref: extra, text: '', source: '', link: '' };
+        const initial: NoteInput = { kind: 'note', file: null, body: '', image: '', quote };
+        return <NoteForm key={key} initial={initial} shares={shares} {...shared} />;
       }
       if (target === 'video') {
         return <VideoForm key={key} initial={{ kind: 'video', file: null, title: '', link: '', body: '' }} {...shared} />;

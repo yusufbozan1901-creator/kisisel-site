@@ -20,6 +20,7 @@ export interface Thought {
   readonly episode?: string;
   readonly rating?: string;
   readonly tags?: readonly string[];
+  readonly quote?: ThoughtFrontmatter['quote'];
   readonly type?: 'all' | 'audio' | 'code' | 'quote' | 'note';
 }
 
@@ -145,6 +146,7 @@ export async function getAllThoughts(): Promise<Thought[]> {
           rating,
           tags: mergedTags,
           type: inferredType,
+          quote: valid.quote,
         };
       })
     );

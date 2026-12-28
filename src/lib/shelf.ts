@@ -69,6 +69,7 @@ export async function getAllShelfItems(): Promise<ShelfItem[]> {
             item.episodes.map(async (episode) => ({
               ...episode,
               noteHtml: episode.note ? await marked.parse(episode.note) : '',
+              date: episode.date ? resolveTurkeyTimestamp(episode.date, fullPath) : '',
             }))
           );
 
@@ -76,7 +77,9 @@ export async function getAllShelfItems(): Promise<ShelfItem[]> {
           const lastEpisode = item.status === 'watching' ? episodes.at(-1) : undefined;
           const progress = item.progress || (lastEpisode ? episodeLabel(lastEpisode) : '');
 
-          return { ...item, episodes, progress };
+          const finishedAt = item.finishedAt ? resolveTurkeyTimestamp(item.finishedAt, fullPath) : '';
+
+          return { ...item, episodes, progress, finishedAt };
         })
       )
     ).filter((item): item is ShelfItem => item !== null);
