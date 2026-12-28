@@ -97,9 +97,9 @@ export function InstallPrompt() {
       aria-label="Uygulama yükleme bildirimi"
       className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:bottom-6 z-50 sm:max-w-sm animate-in fade-in slide-in-from-bottom-4 duration-300"
     >
-      <div className="flex items-center gap-3.5 p-3.5 rounded-2xl border border-zinc-200/90 dark:border-zinc-800 bg-background/95 backdrop-blur-md shadow-2xl text-foreground">
+      <div className="flex items-center gap-3.5 p-3.5 rounded-2xl border border-border bg-background/95 backdrop-blur-md shadow-2xl text-foreground">
         {/* App Icon Monogram Badge */}
-        <div className="h-10 w-10 shrink-0 rounded-xl bg-zinc-950 dark:bg-zinc-900 border border-zinc-800 flex items-center justify-center text-white font-bold text-xs tracking-tight shadow-inner select-none">
+        <div className="h-10 w-10 shrink-0 rounded-xl bg-band flex items-center justify-center text-white font-bold text-xs tracking-tight shadow-inner select-none">
           YB
         </div>
 
@@ -108,7 +108,7 @@ export function InstallPrompt() {
           <div className="text-xs font-semibold tracking-tight text-foreground truncate">
             Uygulamayı Yükle
           </div>
-          <p className="text-[11px] text-zinc-500 dark:text-zinc-400 leading-tight mt-0.5 truncate">
+          <p className="text-xs text-muted-foreground leading-tight mt-0.5 truncate">
             Yusuf Bozan&apos;ı ana ekranınıza ekleyin
           </p>
         </div>

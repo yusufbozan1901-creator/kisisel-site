@@ -1,242 +1,101 @@
 import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
-import { HeroSection } from '@/components/sections/hero-section';
-import { NowBento } from '@/components/sections/now-bento';
-import { Container } from '@/components/ui/container';
-import { getAllPosts } from '@/lib/posts';
-import { getStream } from '@/lib/stream';
-import { getAllShelfItems, getInProgressItems } from '@/lib/shelf';
-import { getAllVideos } from '@/lib/videos';
-import { getProfileData, getActiveSocialLinks } from '@/lib/profile';
-import { getNowData } from '@/lib/now';
-import { formatDate } from '@/lib/utils';
-import { ShareButton } from '@/components/common/share-button';
-import { StreamContent } from '@/components/thoughts/stream-content';
-import { ThoughtPermalink } from '@/components/thoughts/thought-permalink';
+import { Poster } from '@/components/common/poster';
 import { ImageLightbox } from '@/components/mdx/image-lightbox';
-import { LiteYouTubeEmbed } from '@/components/videos/lite-youtube-embed';
-import { ShelfShowcase } from '@/components/shelf/shelf-showcase';
+import { StreamList } from '@/components/stream/stream-list';
+import { Container } from '@/components/ui/container';
+import { SITE_CONFIG } from '@/config/site';
+import { getNowData } from '@/lib/now';
+import { getProfileData } from '@/lib/profile';
+import { describeItem, getAllShelfItems, getFeaturedItems } from '@/lib/shelf';
+import { getStream } from '@/lib/stream';
+import type { NowState } from '@/lib/schemas';
+import { cn } from '@/lib/utils';
+
+function Aside({ now }: { readonly now: NowState }) {
+  const { focus, thought } = now;
+  if (!focus.title && !thought.quote) return null;
+  return (
+    <aside className="space-y-9 lg:pt-3">
+      {focus.title && (
+        <section>
+          <h2 className="font-bold">Bu sıralar: {focus.title}</h2>
+          {focus.description && <p className="mt-1 text-muted-foreground">{focus.description}</p>}
+          {focus.status && focus.status !== 'Çalışıyorum' && (
+            <p className="mt-1 text-muted-foreground">{focus.status}</p>
+          )}
+        </section>
+      )}
+      {thought.quote && (
+        <figure>
+          <blockquote className="text-2xl font-bold leading-tight tracking-tight text-balance">{thought.quote}</blockquote>
+          {thought.context && <figcaption className="mt-2 text-muted-foreground">{thought.context}</figcaption>}
+        </figure>
+      )}
+    </aside>
+  );
+}
 
 export default async function HomePage() {
-  const posts = getAllPosts();
-  const stream = await getStream();
-  const shelfItems = await getAllShelfItems();
-  const videos = await getAllVideos();
-  const profile = await getProfileData();
-  const now = await getNowData();
-  const activeSocialLinks = getActiveSocialLinks(profile);
-
-  const recentPosts = posts.slice(0, 3);
-  // Posts and videos have their own sections below
-  const recentThoughts = stream.filter(({ kind }) => kind !== 'post' && kind !== 'video').slice(0, 5);
-  const recentShelfItems = shelfItems.slice(0, 4);
-  const recentVideos = videos.slice(0, 2);
+  const [stream, shelf, profile, now] = await Promise.all([
+    getStream(),
+    getAllShelfItems(),
+    getProfileData(),
+    getNowData(),
+  ]);
+  const featured = getFeaturedItems(shelf);
+  const title = profile.heroTitle || SITE_CONFIG.name;
 
   return (
-    <div className="w-full pb-20 space-y-12">
+    <>
       <ImageLightbox />
+      <div className="overflow-hidden bg-band text-band-foreground">
+        <Container className="grid grid-cols-[minmax(0,1fr)] items-end gap-x-12 gap-y-7 pt-5 md:grid-cols-[minmax(0,1fr)_auto] md:pt-12">
+          <div className={cn('md:self-center', featured.length > 0 ? 'md:pb-9' : 'pb-9')}>
+            <h1
+              className={cn(
+                'font-extrabold tracking-[-0.035em]',
+                // Short titles, such as a name, are set one word per line
+                title.length <= 16
+                  ? 'w-min text-[clamp(2.875rem,8vw,5.5rem)] leading-[0.95]'
+                  : 'text-[clamp(2.25rem,5vw,3.75rem)] leading-none text-balance'
+              )}
+            >
+              {title}
+            </h1>
+            {profile.heroDescription && (
+              <p className="mt-4 max-w-[44ch] text-[1.1875rem] leading-snug text-balance">{profile.heroDescription}</p>
+            )}
+          </div>
+          {featured.length > 0 && (
+            <div className="flex items-end gap-4 sm:gap-[1.125rem]">
+              {featured.map((item) => (
+                <Link key={item.slug} href={`/rafim/${item.slug}`} className="group w-[210px] min-w-0 max-w-[50%] flex-1 md:w-[clamp(150px,19vw,210px)] md:max-w-none md:flex-none">
+                  <span className="mb-3 block leading-snug [overflow-wrap:anywhere]">
+                    <span className="block text-[0.9375rem]">{describeItem(item)}</span>
+                    <b className="block group-hover:underline">{item.title}</b>
+                    {item.progress && <span className="block text-[0.9375rem]">{item.progress}</span>}
+                  </span>
+                  <span className="block h-[46vw] max-h-[270px] overflow-hidden rounded-t-lg motion-safe:transition-transform motion-safe:group-hover:-translate-y-1.5 md:h-[24vw]">
+                    <Poster
+                      src={item.poster}
+                      title={item.title}
+                      sizes="(max-width: 768px) 50vw, 210px"
+                      decorative
+                      priority
+                      className="rounded-none ring-0"
+                    />
+                  </span>
+                </Link>
+              ))}
+            </div>
+          )}
+        </Container>
+      </div>
 
-      {/* 1. Hero Section */}
-      <HeroSection
-        heroTitle={profile.heroTitle}
-        heroDescription={profile.heroDescription}
-        socialLinks={activeSocialLinks}
-      />
-
-      {/* 2. "Şu Sıralar" Now Bento Strip */}
-      <Container size="default">
-        <NowBento now={now} inProgress={getInProgressItems(shelfItems)} />
+      <Container className="grid grid-cols-[minmax(0,1fr)] gap-10 pb-16 pt-5 lg:grid-cols-[minmax(0,640px)_minmax(0,1fr)] lg:gap-[72px]">
+        <StreamList entries={stream} />
+        <Aside now={now} />
       </Container>
-
-      {/* 3. Akış */}
-      {recentThoughts.length > 0 && (
-        <section className="pt-6 border-t border-border" id="akis">
-          <Container size="default">
-            <div className="flex items-center justify-between flex-wrap gap-2 mb-6">
-              <div className="flex items-center gap-2.5">
-                <h2 className="text-xs font-semibold tracking-widest uppercase text-foreground font-mono">
-                  AKIŞ
-                </h2>
-              </div>
-              <Link
-                href="/akis"
-                className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 transition-colors"
-              >
-                <span>Tüm Akış</span>
-                <span className="text-sm">→</span>
-              </Link>
-            </div>
-
-            <div className="space-y-4">
-              {recentThoughts.map((thought) => (
-                <div
-                  key={thought.id}
-                  id={thought.id}
-                  className="scroll-mt-24 rounded-xl border border-border bg-card p-4 sm:p-5 transition-all duration-200 hover:border-foreground/30"
-                >
-                  <div className="flex items-center justify-between gap-2 mb-2 text-xs font-mono text-muted-foreground">
-                    <time dateTime={thought.date}>
-                      {thought.formattedDate}
-                    </time>
-                    <div className="flex items-center gap-1.5 flex-wrap justify-end">
-                      <ThoughtPermalink slug={thought.id} />
-                      <ShareButton
-                        title={`Yusuf Bozan — Akış (${thought.formattedDate})`}
-                        text={[thought.title, thought.text].filter(Boolean).join(': ').slice(0, 140)}
-                        url={`/akis#${thought.id}`}
-                      />
-                    </div>
-                  </div>
-
-                  <StreamContent entry={thought} />
-                  </div>
-                ))}
-            </div>
-          </Container>
-        </section>
-      )}
-
-      {/* 4. Son Yazılar */}
-      {recentPosts.length > 0 && (
-        <section className="pt-6 border-t border-border" id="yazilar">
-          <Container size="default">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2.5">
-                <h2 className="text-xs font-semibold tracking-widest uppercase text-foreground font-mono">
-                  SON YAZILAR
-                </h2>
-                <span className="text-[11px] px-2 py-0.5 rounded bg-muted border border-border text-muted-foreground font-mono">
-                  {posts.length} Yazı
-                </span>
-              </div>
-              <Link
-                href="/blog"
-                className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 transition-colors"
-              >
-                <span>Tüm Yazılar</span>
-                <span className="text-sm">→</span>
-              </Link>
-            </div>
-
-            <div className="divide-y divide-border border-y border-border">
-              {recentPosts.map((post) => (
-                <article
-                  key={post.slug}
-                  className="py-4 group flex flex-col md:flex-row md:items-center justify-between gap-3 hover:bg-accent/40 px-3 rounded-lg transition-colors"
-                >
-                  <div className="space-y-1">
-                    <h3 className="text-sm md:text-base font-medium text-foreground group-hover:text-foreground transition-colors">
-                      <Link href={`/blog/${post.slug}`}>
-                        {post.title}
-                      </Link>
-                    </h3>
-                    {post.tags.length > 0 && (
-                      <div className="flex items-center gap-2 text-xs text-muted-foreground font-mono">
-                        {post.tags.map((tag) => (
-                          <span key={tag}>#{tag}</span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-3 shrink-0 text-xs text-muted-foreground">
-                    <span className="px-2 py-0.5 rounded-full bg-muted border border-border text-muted-foreground text-[11px]">
-                      {post.readingTime}
-                    </span>
-                    <time dateTime={post.publishedAt}>
-                      {formatDate(post.publishedAt)}
-                    </time>
-                  </div>
-                </article>
-              ))}
-            </div>
-          </Container>
-        </section>
-      )}
-
-      {/* 5. Rafım / Film, Dizi & Kitaplar Showcase */}
-      {recentShelfItems.length > 0 && (
-        <section className="pt-6 border-t border-border" id="rafim">
-          <Container size="default">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2.5">
-                <h2 className="text-xs font-semibold tracking-widest uppercase text-foreground font-mono">
-                  RAFIM
-                </h2>
-                <span className="text-[11px] px-2 py-0.5 rounded bg-muted border border-border text-muted-foreground font-mono">
-                  {shelfItems.length} Kayıt
-                </span>
-              </div>
-              <Link
-                href="/rafim"
-                className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 transition-colors"
-              >
-                <span>Tüm Rafım</span>
-                <span className="text-sm">→</span>
-              </Link>
-            </div>
-
-            <ShelfShowcase items={recentShelfItems} />
-          </Container>
-        </section>
-      )}
-
-      {/* 6. Videolar Showcase */}
-      {recentVideos.length > 0 && (
-        <section className="pt-6 border-t border-border" id="videolar">
-          <Container size="default">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2.5">
-                <h2 className="text-xs font-semibold tracking-widest uppercase text-foreground font-mono">
-                  VİDEOLAR
-                </h2>
-                <span className="text-[11px] px-2 py-0.5 rounded bg-muted border border-border text-muted-foreground font-mono">
-                  {videos.length} Video
-                </span>
-              </div>
-              <Link
-                href="/videolar"
-                className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 transition-colors"
-              >
-                <span>Tüm Videolar</span>
-                <span className="text-sm">→</span>
-              </Link>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {recentVideos.map((video) => (
-                <div
-                  key={video.slug}
-                  className="group bg-card border border-border rounded-xl overflow-hidden hover:border-foreground/30 transition-colors flex flex-col shadow-sm"
-                >
-                  <LiteYouTubeEmbed
-                    youtubeId={video.youtubeId}
-                    title={video.title}
-                  />
-                  <div className="p-4 flex-1 flex flex-col justify-between gap-3">
-                    <div className="space-y-1.5">
-                      <h3 className="text-sm font-semibold text-foreground">
-                        {video.title}
-                      </h3>
-                      {video.description && (
-                        <p className="text-xs text-muted-foreground leading-relaxed line-clamp-3">
-                          {video.description}
-                        </p>
-                      )}
-                    </div>
-                    {video.formattedDate && (
-                      <div className="pt-2 border-t border-border flex items-center justify-end text-xs">
-                        <span className="font-mono text-[11px] text-muted-foreground">
-                          {video.formattedDate}
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </Container>
-        </section>
-      )}
-    </div>
+    </>
   );
 }

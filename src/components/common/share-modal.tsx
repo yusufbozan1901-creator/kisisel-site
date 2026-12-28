@@ -132,14 +132,14 @@ export function ShareModal({ isOpen, onClose, title, url }: ShareModalProps) {
         <div className="flex items-center justify-between gap-3 pb-2">
           <h3
             id="share-modal-title"
-            className="text-base font-semibold text-white tracking-tight"
+            className="text-base font-semibold"
           >
-            Paylaşılabilir herkese açık bağlantı
+            Paylaş
           </h3>
           <button
             type="button"
             onClick={onClose}
-            className="p-1 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800/80 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500"
+            className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             aria-label="Kapat"
           >
             <X className="h-5 w-5" />
@@ -147,9 +147,9 @@ export function ShareModal({ isOpen, onClose, title, url }: ShareModalProps) {
         </div>
 
         {/* Orta Kısım: Bağlantı Kapsülü */}
-        <div className="mt-3 bg-zinc-950/90 border border-zinc-800/90 rounded-xl p-2.5 sm:p-3 flex items-center justify-between gap-3">
+        <div className="mt-3 bg-muted rounded-xl p-2.5 sm:p-3 flex items-center justify-between gap-3">
           <span
-            className="text-xs text-zinc-300 font-mono underline underline-offset-4 truncate select-all"
+            className="text-sm text-foreground truncate select-all"
             title={url}
           >
             {url}
@@ -157,12 +157,12 @@ export function ShareModal({ isOpen, onClose, title, url }: ShareModalProps) {
           <button
             type="button"
             onClick={handleCopy}
-            className="inline-flex items-center gap-1.5 shrink-0 px-3 py-1.5 rounded-full text-xs font-medium bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+            className="inline-flex items-center gap-1.5 shrink-0 px-3 py-1.5 rounded-lg text-sm font-semibold bg-foreground text-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {copied ? (
               <>
-                <Check className="h-3.5 w-3.5 text-emerald-400" />
-                <span className="text-emerald-400 font-semibold">Kopyalandı ✓</span>
+                <Check className="h-3.5 w-3.5" />
+                <span className="">Kopyalandı</span>
               </>
             ) : (
               <>
@@ -173,13 +173,9 @@ export function ShareModal({ isOpen, onClose, title, url }: ShareModalProps) {
           </button>
         </div>
 
-        {/* Bilgilendirme Satırı */}
-        <p className="mt-2.5 text-xs text-zinc-400 leading-relaxed">
-          Bu bağlantıyı kopyalayarak veya aşağıdaki platformlar üzerinden doğrudan paylaşabilirsiniz.
-        </p>
 
         {/* Yatay Ayırıcı Çizgi */}
-        <div className="my-4 border-t border-zinc-800" />
+        <div className="my-4 border-t border-border" />
 
         {/* Alt Kısım: Dairesel Sosyal Medya İkonları */}
         <div className="flex items-center justify-between gap-2 sm:gap-3 pt-1">
@@ -189,16 +185,16 @@ export function ShareModal({ isOpen, onClose, title, url }: ShareModalProps) {
               href={platform.href}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex flex-col items-center gap-1.5 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 rounded-lg p-0.5"
+              className="flex flex-col items-center gap-1.5 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-lg p-0.5"
             >
               <div
-                className={`w-12 h-12 rounded-full flex items-center justify-center text-white shadow-md transition-transform duration-200 group-hover:scale-110 active:scale-95 ${platform.border}`}
+                className={`w-11 h-11 rounded-full flex items-center justify-center text-white shadow-md transition-transform duration-200 group-hover:scale-110 active:scale-95 ${platform.border}`}
                 style={{ backgroundColor: platform.color }}
                 aria-hidden="true"
               >
                 {platform.icon}
               </div>
-              <span className="text-[11px] font-medium text-zinc-400 group-hover:text-zinc-200 transition-colors">
+              <span className="text-xs text-muted-foreground group-hover:text-foreground transition-colors">
                 {platform.name}
               </span>
             </a>

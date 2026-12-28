@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, Calendar, Clock } from 'lucide-react';
+import { PageBand } from '@/components/common/page-band';
 import { Container } from '@/components/ui/container';
 import { getPostBySlug, getAllPostSlugs, getAdjacentPosts } from '@/lib/posts';
 import { formatDate } from '@/lib/utils';
@@ -98,54 +98,15 @@ export default async function BlogPostPage({
       <ReadingProgressBar />
       <ImageLightbox />
 
-      <article className="py-20 sm:py-28">
-        <Container size={hasToc ? 'default' : 'narrow'}>
-          {/* Back Link */}
-          <div className="mb-10">
-            <Link
-              href="/blog"
-              className="inline-flex items-center gap-1.5 text-xs text-zinc-600 dark:text-zinc-400 hover:text-foreground transition-colors"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              Yazılara Dön
-            </Link>
-          </div>
-
+      <article>
+        <PageBand title={post.title}>
+          <p className="mt-4">
+            {[formatDate(post.publishedAt), post.readingTime, ...post.tags.map((tag) => `#${tag}`)].join(', ')}
+          </p>
+        </PageBand>
+        <Container className="py-9 sm:py-12">
           <div className={hasToc ? 'lg:grid lg:grid-cols-[minmax(0,1fr)_260px] lg:gap-12 relative items-start' : ''}>
-            <div className="min-w-0">
-              {/* Article Header */}
-              <header className="space-y-4 pb-8 border-b border-zinc-200/70 dark:border-zinc-900/80">
-                <div className="flex items-center gap-3 text-xs text-zinc-500 dark:text-zinc-400 font-mono">
-                  <span className="flex items-center gap-1">
-                    <Calendar className="h-3.5 w-3.5" />
-                    {formatDate(post.publishedAt)}
-                  </span>
-                  <span>•</span>
-                  <span className="flex items-center gap-1">
-                    <Clock className="h-3.5 w-3.5" />
-                    {post.readingTime}
-                  </span>
-                </div>
-
-                <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-foreground leading-tight">
-                  {post.title}
-                </h1>
-
-                <p className="text-base sm:text-lg text-zinc-700 dark:text-zinc-300 leading-relaxed pt-1">
-                  {post.description}
-                </p>
-
-                {post.tags.length > 0 && (
-                  <div className="flex items-center gap-2 pt-2">
-                    {post.tags.map((tag) => (
-                      <span key={tag} className="text-xs text-zinc-500 dark:text-zinc-400 font-mono">
-                        #{tag}
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </header>
-
+            <div className="min-w-0 max-w-[720px]">
               {/* Mobile Accordion TOC (Guard clause: >= 2 headings, closed by default) */}
               {hasToc && (
                 <div className="lg:hidden mt-6 mb-2">
@@ -156,7 +117,7 @@ export default async function BlogPostPage({
               {/* Auto Top Audio Player if audio field is selected in Pages CMS */}
               {post.audio && (
                 <div className="mt-8 mb-2">
-                  <div className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground mb-1.5">
+                  <div className="text-sm text-muted-foreground mb-1.5">
                     Yazı Ses Kaydı
                   </div>
                   <AudioPlayer src={post.audio} />
@@ -165,7 +126,7 @@ export default async function BlogPostPage({
 
               {/* Optional Top Cover Image if image field is selected in Pages CMS */}
               {post.image && (
-                <div className="relative my-8 overflow-hidden rounded-lg border border-zinc-200 dark:border-zinc-800">
+                <div className="relative my-8 overflow-hidden rounded-lg border border-border">
                   <Image
                     src={post.image}
                     alt={post.title}
@@ -182,7 +143,7 @@ export default async function BlogPostPage({
               <PostContentRenderer htmlContent={post.htmlContent || ''} />
 
               {/* Quiet Sign-off & Interaction */}
-              <div className="mt-16 pt-8 border-t border-zinc-200/70 dark:border-zinc-900/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs text-zinc-600 dark:text-zinc-400">
+              <div className="mt-16 pt-8 border-t border-border flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-[0.9375rem] text-muted-foreground">
                 <div className="flex items-center gap-4">
                   <span className="font-medium text-foreground">{SITE_CONFIG.author}</span>
                   <SocialLinks links={activeSocialLinks} iconSize="sm" />
@@ -195,7 +156,7 @@ export default async function BlogPostPage({
                     url={`/blog/${post.slug}`}
                   />
                   <Link href="/contact" className="hover:text-foreground transition-colors underline underline-offset-4">
-                    Düşünce Paylaş
+                    Bana yaz
                   </Link>
                 </div>
               </div>

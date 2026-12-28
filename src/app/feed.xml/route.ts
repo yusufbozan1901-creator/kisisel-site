@@ -55,7 +55,7 @@ export async function GET(): Promise<Response> {
       title,
       link: thoughtUrl,
       guid: thoughtUrl,
-      description: [thought.label, thought.rating && `${thought.rating}/10`, thought.text].filter(Boolean).join(' • '),
+      description: [thought.label, thought.rating && `${thought.rating}/10`, thought.text].filter(Boolean).join(', '),
       pubDate,
       timestamp,
     });

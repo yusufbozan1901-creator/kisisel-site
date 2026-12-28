@@ -1,17 +1,16 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import { PageBand } from '@/components/common/page-band';
 import { Container } from '@/components/ui/container';
 import { getAllVideos } from '@/lib/videos';
 import { LiteYouTubeEmbed } from '@/components/videos/lite-youtube-embed';
-import { Video } from 'lucide-react';
 import { SITE_CONFIG } from '@/config/site';
 
 export const metadata: Metadata = {
   title: 'Videolar',
-  description: 'Canlı kodlama, arayüz prototipleri ve liste dışı ekran kayıtları.',
+  description: "Yusuf Bozan'ın videoları.",
   openGraph: {
     title: `Videolar | ${SITE_CONFIG.name}`,
-    description: 'Canlı kodlama, arayüz prototipleri ve liste dışı ekran kayıtları.',
+    description: "Yusuf Bozan'ın videoları.",
     url: `${SITE_CONFIG.url}/videolar`,
     type: 'website',
   },
@@ -21,67 +20,24 @@ export default async function VideolarPage() {
   const videos = await getAllVideos();
 
   return (
-    <div className="w-full py-10 sm:py-16 pb-24">
-      <Container size="default">
-        {/* Header */}
-        <section className="max-w-2xl mb-10">
-          <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-foreground">
-            Videolarım
-          </h1>
-        </section>
-
-        {/* Video Grid */}
+    <>
+      <PageBand title="Videolar" />
+      <Container className="py-9 sm:py-12">
         {videos.length === 0 ? (
-          <div className="p-12 rounded-xl border border-dashed border-border bg-card text-center space-y-3 shadow-sm">
-            <div className="inline-flex p-3 rounded-full bg-muted text-muted-foreground mx-auto">
-              <Video className="w-5 h-5" />
-            </div>
-            <p className="text-sm font-medium text-foreground">
-              Henüz bir video kaydı bulunmuyor.
-            </p>
-            <p className="text-xs text-muted-foreground max-w-sm mx-auto leading-relaxed">
-              Canlı kodlama, arayüz prototipleri ve ekran kayıtları eklendiğinde burada yer alacaktır.
-            </p>
-          </div>
+          <p className="text-muted-foreground">Henüz bir video yok.</p>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 gap-x-8 gap-y-10 md:grid-cols-2">
             {videos.map((video) => (
-              <div
-                key={video.slug}
-                className="group bg-card border border-border rounded-xl overflow-hidden hover:border-foreground/30 transition-colors flex flex-col shadow-sm"
-              >
-                {/* 16:9 Lite Embed Container */}
-                <LiteYouTubeEmbed
-                  youtubeId={video.youtubeId}
-                  title={video.title}
-                />
-
-                {/* Video Info Body */}
-                <div className="p-4 flex-1 flex flex-col justify-between gap-3">
-                  <div className="space-y-1.5">
-                    <h3 className="text-sm font-semibold text-foreground group-hover:text-foreground/90 transition-colors">
-                      {video.title}
-                    </h3>
-                    {video.description && (
-                      <p className="text-xs text-muted-foreground leading-relaxed">
-                        {video.description}
-                      </p>
-                    )}
-                  </div>
-
-                  {video.formattedDate && (
-                    <div className="pt-2 border-t border-border flex items-center justify-end text-xs">
-                      <span className="font-mono text-[11px] text-muted-foreground">
-                        {video.formattedDate}
-                      </span>
-                    </div>
-                  )}
-                </div>
-              </div>
+              <article key={video.slug} className="min-w-0">
+                <LiteYouTubeEmbed youtubeId={video.youtubeId} title={video.title} />
+                <h2 className="mt-3 text-xl font-bold leading-tight tracking-tight [overflow-wrap:anywhere]">{video.title}</h2>
+                {video.description && <p className="mt-1.5 whitespace-pre-line">{video.description}</p>}
+                {video.formattedDate && <p className="mt-1.5 text-[0.9375rem] text-muted-foreground">{video.formattedDate}</p>}
+              </article>
             ))}
           </div>
         )}
       </Container>
-    </div>
+    </>
   );
 }

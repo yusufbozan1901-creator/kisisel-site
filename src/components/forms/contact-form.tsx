@@ -12,7 +12,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Send, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 
 const contactFormSchema = z.object({
   name: z.string().min(2, { message: 'Lütfen isminizi giriniz.' }),
@@ -96,19 +96,15 @@ export function ContactForm() {
   };
 
   return (
-    <Card className="border border-zinc-200/80 dark:border-zinc-800/80 bg-card rounded-lg p-2">
-      <CardHeader className="p-4 pb-2">
-        <CardTitle className="text-lg font-semibold">Mesaj Gönderin</CardTitle>
-      </CardHeader>
-
-      <CardContent className="p-4 pt-2">
+    <Card className="border-0 bg-transparent shadow-none">
+      <CardContent className="p-0">
         {status === 'success' ? (
           <div className="rounded-md border border-zinc-200 dark:border-zinc-800 p-6 text-center space-y-3">
             <CheckCircle2 className="h-8 w-8 text-foreground mx-auto" />
             <h3 className="font-semibold text-foreground text-base">
               Mesajınız Güvenle İletildi
             </h3>
-            <p className="text-xs text-muted-foreground leading-relaxed">
+            <p className="text-sm text-muted-foreground leading-relaxed">
               {serverMessage}
             </p>
             <Button
@@ -118,7 +114,7 @@ export function ContactForm() {
                 setStatus('idle');
                 setServerMessage('');
               }}
-              className="mt-3 text-xs"
+              className="mt-3 text-sm"
             >
               Yeni Bir Mesaj Gönder
             </Button>
@@ -126,7 +122,7 @@ export function ContactForm() {
         ) : (
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
             {status === 'error' && (
-              <div className="flex items-center gap-2 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive">
+              <div className="flex items-center gap-2 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
                 <AlertCircle className="h-4 w-4 shrink-0" />
                 <span>{serverMessage}</span>
               </div>
@@ -147,7 +143,7 @@ export function ContactForm() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {/* Name */}
               <div className="space-y-1.5">
-                <label htmlFor="name" className="text-xs font-medium text-foreground">
+                <label htmlFor="name" className="text-sm font-medium text-foreground">
                   Adınız & Soyadınız *
                 </label>
                 <input
@@ -155,16 +151,16 @@ export function ContactForm() {
                   type="text"
                   placeholder="İsminiz"
                   {...register('name')}
-                  className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                  className="w-full rounded-lg border border-input bg-background min-h-12 px-3.5 py-2.5 text-base transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 />
                 {errors.name && (
-                  <p className="text-xs text-destructive">{errors.name.message}</p>
+                  <p className="text-sm text-destructive">{errors.name.message}</p>
                 )}
               </div>
 
               {/* Sender Email */}
               <div className="space-y-1.5">
-                <label htmlFor="email" className="text-xs font-medium text-foreground">
+                <label htmlFor="email" className="text-sm font-medium text-foreground">
                   E-posta Adresiniz *
                 </label>
                 <input
@@ -172,17 +168,17 @@ export function ContactForm() {
                   type="email"
                   placeholder="ornek@alanadi.com"
                   {...register('email')}
-                  className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                  className="w-full rounded-lg border border-input bg-background min-h-12 px-3.5 py-2.5 text-base transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 />
                 {errors.email && (
-                  <p className="text-xs text-destructive">{errors.email.message}</p>
+                  <p className="text-sm text-destructive">{errors.email.message}</p>
                 )}
               </div>
             </div>
 
             {/* Subject */}
             <div className="space-y-1.5">
-              <label htmlFor="subject" className="text-xs font-medium text-foreground">
+              <label htmlFor="subject" className="text-sm font-medium text-foreground">
                 Konu *
               </label>
               <input
@@ -190,16 +186,16 @@ export function ContactForm() {
                 type="text"
                 placeholder="Konu"
                 {...register('subject')}
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                className="w-full rounded-lg border border-input bg-background min-h-12 px-3.5 py-2.5 text-base transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               />
               {errors.subject && (
-                <p className="text-xs text-destructive">{errors.subject.message}</p>
+                <p className="text-sm text-destructive">{errors.subject.message}</p>
               )}
             </div>
 
             {/* Message */}
             <div className="space-y-1.5">
-              <label htmlFor="message" className="text-xs font-medium text-foreground">
+              <label htmlFor="message" className="text-sm font-medium text-foreground">
                 Mesajınız *
               </label>
               <textarea
@@ -207,10 +203,10 @@ export function ContactForm() {
                 rows={5}
                 placeholder="Düşüncelerinizi buraya yazabilirsiniz..."
                 {...register('message')}
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring resize-none leading-relaxed"
+                className="w-full rounded-lg border border-input bg-background min-h-12 px-3.5 py-2.5 text-base transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring resize-none leading-relaxed"
               />
               {errors.message && (
-                <p className="text-xs text-destructive">{errors.message.message}</p>
+                <p className="text-sm text-destructive">{errors.message.message}</p>
               )}
             </div>
 
@@ -218,7 +214,7 @@ export function ContactForm() {
               <Button
                 type="submit"
                 disabled={status === 'loading'}
-                className="w-full gap-2 text-xs font-medium h-9"
+                className="h-12 w-full gap-2 text-base font-bold"
               >
                 {status === 'loading' ? (
                   <>
@@ -234,7 +230,7 @@ export function ContactForm() {
               </Button>
             </div>
 
-            <p className="text-[11px] text-muted-foreground/80 text-center pt-1">
+            <p className="text-sm text-muted-foreground pt-1">
               Bilgileriniz gizli tutulur ve yalnızca size yanıt vermek için kullanılır.
             </p>
           </form>

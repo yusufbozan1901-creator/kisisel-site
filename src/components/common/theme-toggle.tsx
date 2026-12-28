@@ -17,7 +17,7 @@ export function ThemeToggle() {
         variant="ghost"
         size="icon"
         aria-label="Temayı Değiştir"
-        className="opacity-0"
+        className="-mr-2.5 h-11 w-11 opacity-0"
       >
         <Sun className="h-5 w-5" />
       </Button>
@@ -33,7 +33,7 @@ export function ThemeToggle() {
       onClick={() => setTheme(isDark ? 'light' : 'dark')}
       aria-label={isDark ? 'Açık temaya geç' : 'Karanlık temaya geç'}
       title={isDark ? 'Açık temaya geç' : 'Karanlık temaya geç'}
-      className="relative text-muted-foreground hover:text-foreground transition-transform hover:scale-105"
+      className="-mr-2.5 h-11 w-11 hover:bg-black/15 hover:text-band-foreground focus-visible:ring-band-foreground focus-visible:ring-offset-0"
     >
       {isDark ? (
         <Sun className="h-5 w-5 transition-transform rotate-0 scale-100" />

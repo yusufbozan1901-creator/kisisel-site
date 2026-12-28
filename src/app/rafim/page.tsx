@@ -1,17 +1,21 @@
 import type { Metadata } from 'next';
+import { PageBand } from '@/components/common/page-band';
+import { ShelfGrid } from '@/components/shelf/shelf-grid';
 import { Container } from '@/components/ui/container';
-import { getAllShelfItems } from '@/lib/shelf';
-import { ShelfGridClient } from '@/components/shelf/shelf-grid-client';
 import { SITE_CONFIG } from '@/config/site';
+import { describeItem, getAllShelfItems, isInProgress } from '@/lib/shelf';
+
+const DESCRIPTION = 'İzlediğim filmler ve diziler, okuduğum kitaplar.';
 
 export const metadata: Metadata = {
-  title: 'Rafım',
-  description: 'İzlenen filmler, diziler ve okunan kitaplardan oluşan kişisel kültür arşivi.',
+  title: 'Raf',
+  description: DESCRIPTION,
   openGraph: {
-    title: `Rafım | ${SITE_CONFIG.name}`,
-    description: 'İzlenen filmler, diziler ve okunan kitaplardan oluşan kişisel kültür arşivi.',
+    title: `Raf | ${SITE_CONFIG.name}`,
+    description: DESCRIPTION,
     url: `${SITE_CONFIG.url}/rafim`,
     type: 'website',
+    images: [SITE_CONFIG.ogImage],
   },
 };
 
@@ -19,21 +23,22 @@ export default async function RafimPage() {
   const items = await getAllShelfItems();
 
   return (
-    <div className="w-full py-10 sm:py-16 pb-24">
-      <Container size="default">
-        {/* Header */}
-        <section className="max-w-2xl mb-10 space-y-3">
-          <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-foreground">
-            Rafım / Film, Dizi & Kitaplar
-          </h1>
-          <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-            İzlediğim filmler, takip ettiğim diziler ve okuduğum kitaplar üzerine tuttuğum kişisel kayıtlar, notlar ve puanlar.
-          </p>
-        </section>
-
-        {/* Shelf Grid */}
-        <ShelfGridClient items={items} />
+    <>
+      <PageBand title="Raf" text={DESCRIPTION} />
+      <Container className="pb-16 pt-3">
+        <ShelfGrid
+          items={items.map((item) => ({
+            slug: item.slug,
+            title: item.title,
+            type: item.type,
+            poster: item.poster,
+            rating: item.rating,
+            year: item.year,
+            detail: describeItem(item),
+            isInProgress: isInProgress(item),
+          }))}
+        />
       </Container>
-    </div>
+    </>
   );
 }

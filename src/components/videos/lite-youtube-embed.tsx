@@ -76,11 +76,11 @@ export function LiteYouTubeEmbed({
         alt={title}
         fill
         sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-        className="object-cover grayscale opacity-80 group-hover:opacity-100 group-hover:scale-105 transition-all duration-300"
+        className="object-cover group-hover:scale-105 transition-all duration-300"
       />
 
       {/* Ambient Gradient */}
-      <div className="absolute inset-0 bg-black/40 group-hover:bg-black/25 transition-colors" />
+      <div className="absolute inset-0 bg-black/10 group-hover:bg-transparent transition-colors" />
 
       {/* Center Play Button Overlay */}
       <div className="absolute inset-0 flex items-center justify-center">

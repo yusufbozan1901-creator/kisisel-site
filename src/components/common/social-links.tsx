@@ -45,7 +45,7 @@ export function SocialLinks({ links, className, iconSize = 'default' }: SocialLi
     return null;
   }
 
-  const sizeClass = iconSize === 'sm' ? 'h-7 w-7 text-xs' : 'h-8 w-8 text-sm';
+  const sizeClass = iconSize === 'sm' ? 'h-9 w-9 text-xs' : 'h-11 w-11 text-sm';
 
   return (
     <div
@@ -59,7 +59,7 @@ export function SocialLinks({ links, className, iconSize = 'default' }: SocialLi
           target="_blank"
           rel="noopener noreferrer"
           className={cn(
-            'inline-flex items-center justify-center rounded-md border border-zinc-200 dark:border-zinc-800 bg-background text-zinc-600 dark:text-zinc-400 hover:text-foreground hover:border-zinc-400 dark:hover:border-zinc-600 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+            'inline-flex items-center justify-center rounded-md border border-border bg-background text-muted-foreground hover:text-foreground hover:border-foreground/40 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
             sizeClass
           )}
           aria-label={link.name}

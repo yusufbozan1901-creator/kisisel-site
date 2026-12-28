@@ -29,10 +29,10 @@ export default async function Image({
           flexDirection: 'column',
           justifyContent: 'space-between',
           padding: '70px 80px',
-          backgroundColor: '#09090b',
+          backgroundColor: '#b6231b',
           color: '#fafafa',
           fontFamily: 'sans-serif',
-          border: '12px solid #18181b',
+          border: '0 solid #b6231b',
         }}
       >
         {/* Üst Bar: YB Monogramı ve Site Adresi */}
@@ -44,7 +44,7 @@ export default async function Image({
                 height: '48px',
                 borderRadius: '12px',
                 backgroundColor: '#ffffff',
-                color: '#000000',
+                color: '#b6231b',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -59,7 +59,7 @@ export default async function Image({
               <span style={{ fontSize: '20px', fontWeight: 700, color: '#ffffff' }}>
                 Yusuf Bozan
               </span>
-              <span style={{ fontSize: '14px', color: '#71717a', fontFamily: 'monospace' }}>
+              <span style={{ fontSize: '14px', color: '#ffffff', fontFamily: 'monospace' }}>
                 yusufbozan.com.tr
               </span>
             </div>
@@ -69,10 +69,10 @@ export default async function Image({
             style={{
               padding: '8px 16px',
               borderRadius: '9999px',
-              border: '1px solid #27272a',
-              backgroundColor: '#18181b',
+              border: '1px solid #ffffff80',
+              backgroundColor: '#b6231b',
               fontSize: '14px',
-              color: '#a1a1aa',
+              color: '#ffffff',
             }}
           >
             Makale & Not
@@ -97,7 +97,7 @@ export default async function Image({
               style={{
                 fontSize: '24px',
                 lineHeight: 1.45,
-                color: '#a1a1aa',
+                color: '#ffffff',
                 maxHeight: '100px',
                 overflow: 'hidden',
               }}
@@ -113,14 +113,14 @@ export default async function Image({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            borderTop: '1px solid #27272a',
+            borderTop: '1px solid #ffffff80',
             paddingTop: '28px',
           }}
         >
-          <span style={{ fontSize: '18px', color: '#71717a', fontWeight: 500 }}>
+          <span style={{ fontSize: '18px', color: '#ffffff', fontWeight: 500 }}>
             Yusuf Bozan | yusufbozan.com.tr
           </span>
-          <span style={{ fontSize: '16px', color: '#52525b', fontFamily: 'monospace' }}>
+          <span style={{ fontSize: '16px', color: '#ffffff', fontFamily: 'monospace' }}>
             Kişisel Not Defteri
           </span>
         </div>

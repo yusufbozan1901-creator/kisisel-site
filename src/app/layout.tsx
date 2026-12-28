@@ -1,12 +1,19 @@
 import type { Metadata, Viewport } from 'next';
+import { Schibsted_Grotesk } from 'next/font/google';
 import { Analytics } from '@vercel/analytics/react';
 import { SITE_CONFIG } from '@/config/site';
 import { ThemeProvider } from '@/components/common/theme-provider';
 import { Navbar } from '@/components/common/navbar';
 import { Footer } from '@/components/common/footer';
+import { getNavItems } from '@/lib/navigation';
 import { HideOnPanel } from '@/components/common/hide-on-panel';
 import { InstallPrompt } from '@/components/pwa/install-prompt';
 import '@/styles/globals.css';
+
+const sans = Schibsted_Grotesk({
+  subsets: ['latin', 'latin-ext'],
+  variable: '--font-sans',
+});
 
 export const metadata: Metadata = {
   title: {
@@ -72,26 +79,25 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
-    { media: '(prefers-color-scheme: dark)', color: '#0a0a0a' },
-  ],
+  themeColor: '#b6231b',
   width: 'device-width',
   initialScale: 1,
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   readonly children: React.ReactNode;
 }) {
+  const navItems = await getNavItems();
+
   return (
-    <html lang="tr" suppressHydrationWarning>
+    <html lang="tr" className={sans.variable} suppressHydrationWarning>
       <body className="font-sans">
         <ThemeProvider
           attribute="class"
-          defaultTheme="dark"
-          enableSystem
+          defaultTheme="light"
+          enableSystem={false}
           disableTransitionOnChange
         >
           <div className="relative flex min-h-screen flex-col bg-background selection:bg-foreground selection:text-background">
@@ -102,13 +108,13 @@ export default function RootLayout({
               İçeriğe Atla
             </a>
             <HideOnPanel>
-              <Navbar />
+              <Navbar items={navItems} />
             </HideOnPanel>
             <main id="main-content" className="flex-1">
               {children}
             </main>
             <HideOnPanel>
-              <Footer />
+              <Footer items={navItems} />
               <InstallPrompt />
             </HideOnPanel>
           </div>

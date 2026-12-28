@@ -1,6 +1,6 @@
 import { marked } from 'marked';
 import { getAllPosts, turkishSlugify } from './posts';
-import { getAllShelfItems } from './shelf';
+import { describeItem, getAllShelfItems, isInProgress } from './shelf';
 import { formatThoughtDate, getAllThoughts } from './thoughts';
 import { getAllVideos } from './videos';
 import type { Episode, ShelfItem } from './schemas';
@@ -23,14 +23,14 @@ export type QuoteView =
 
 /** One share in the Akış: a note, an episode, a film/series/book, a video or a post */
 export interface StreamEntry {
-  /** Anchor on the /akis page */
+  /** Anchor on the home page */
   readonly id: string;
   /** Name used when quoting it, e.g. "raf/the-mentalist#2x8" */
   readonly ref: string;
   readonly kind: StreamKind;
   readonly date: string;
   readonly formattedDate: string;
-  /** e.g. "Dizi • 2. sezon 8. bölüm"; empty for plain notes */
+  /** e.g. "2. sezon 8. bölüm"; empty for plain notes */
   readonly label: string;
   readonly title: string;
   /** Page with the full content; empty when the card shows everything */
@@ -69,17 +69,8 @@ const EMPTY = {
   label: '', title: '', href: '', poster: '', rating: '', text: '', html: '', image: '', audio: '', youtubeId: '', tags: [],
 } as const;
 
-const TYPE_LABELS = { movie: 'Film', series: 'Dizi', book: 'Kitap' } as const;
-
-function workAction(item: ShelfItem): string {
-  if (item.status === 'masterpiece') return 'Başyapıt';
-  if (item.status === 'completed') return 'Bitirdi';
-  return item.status === 'reading' ? 'Şu an okuyor' : 'Şu an izliyor';
-}
-
 function workEntry(item: ShelfItem): StreamEntry {
-  const isActive = item.status === 'watching' || item.status === 'reading';
-  const date = (!isActive && item.finishedAt) || item.date || '';
+  const date = (!isInProgress(item) && item.finishedAt) || item.date || '';
   const summary = excerpt(item.content || item.description);
   return {
     ...EMPTY,
@@ -88,12 +79,12 @@ function workEntry(item: ShelfItem): StreamEntry {
     kind: item.type,
     date,
     formattedDate: date ? formatThoughtDate(date) : '',
-    label: `${TYPE_LABELS[item.type]} • ${workAction(item)}`,
+    label: describeItem(item),
     title: item.title,
-    href: `/rafim#${item.slug}`,
+    href: `/rafim/${item.slug}`,
     poster: item.poster,
     rating: item.rating,
-    text: summary,
+    text: summary || item.progress,
   };
 }
 
@@ -106,9 +97,9 @@ function episodeEntry(item: ShelfItem, episode: Episode): StreamEntry {
     kind: 'series',
     date: episode.date,
     formattedDate: episode.date ? formatThoughtDate(episode.date) : '',
-    label: `Dizi • ${episode.season}. sezon ${episode.episode}. bölüm`,
+    label: `${episode.season}. sezon ${episode.episode}. bölüm`,
     title: item.title,
-    href: `/rafim#${item.slug}`,
+    href: `/rafim/${item.slug}`,
     poster: item.poster,
     rating: episode.rating,
     text: toPlainText(episode.note),
@@ -124,7 +115,7 @@ function toQuoteView(entry: StreamEntry, isInStream: boolean): QuoteView {
     text: excerpt(entry.text),
     image: entry.poster || entry.image,
     rating: entry.rating,
-    href: isInStream ? `/akis#${entry.id}` : entry.href,
+    href: isInStream ? `/#${entry.id}` : entry.href,
   };
 }
 
@@ -164,7 +155,7 @@ export async function getStream(): Promise<StreamEntry[]> {
       kind: 'post',
       date: post.publishedAt,
       formattedDate: formatThoughtDate(post.publishedAt),
-      label: `Yazı • ${post.readingTime}`,
+      label: `Yazı, ${post.readingTime}`,
       title: post.title,
       href: `/blog/${post.slug}`,
       text: excerpt(post.description || post.content),

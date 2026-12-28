@@ -26,7 +26,7 @@ export interface Thought {
 
 /**
  * Formats date/datetime to a clean Turkish string in Europe/Istanbul timezone.
- * e.g., "5 Kasım 2026 • 20:30" or "5 Kasım 2026"
+ * e.g., "5 Kasım 2026, 20:30" or "5 Kasım 2026"
  */
 export function formatThoughtDate(dateString: string): string {
   try {
@@ -54,7 +54,7 @@ export function formatThoughtDate(dateString: string): string {
 
       // Do not display midnight as an explicit time
       if (timeFormatted !== '00:00') {
-        return `${dateFormatted} • ${timeFormatted}`;
+        return `${dateFormatted}, ${timeFormatted}`;
       }
     }
 

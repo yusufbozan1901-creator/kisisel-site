@@ -1,7 +1,6 @@
 'use client';
 
 import * as React from 'react';
-import { Share2 } from 'lucide-react';
 import { ShareModal } from '@/components/common/share-modal';
 import { cn } from '@/lib/utils';
 
@@ -46,10 +45,9 @@ export function ShareButton({
         <button
           type="button"
           onClick={handleOpen}
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-foreground transition-colors rounded-md border border-zinc-200 dark:border-zinc-800 px-2.5 py-1.5 hover:bg-zinc-100 dark:hover:bg-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          aria-label="Paylaş"
+          className="inline-flex min-h-11 items-center text-[0.9375rem] text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+          aria-label={`Paylaş: ${title}`}
         >
-          <Share2 className="h-3.5 w-3.5" />
           Paylaş
         </button>
       </div>

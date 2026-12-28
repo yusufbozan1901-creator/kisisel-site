@@ -1,22 +1,23 @@
 import Link from 'next/link';
 import { Rss } from 'lucide-react';
 import { Container } from '@/components/ui/container';
-import { SITE_CONFIG, NAV_ITEMS } from '@/config/site';
+import { SITE_CONFIG } from '@/config/site';
+import type { NavItem } from '@/types';
 import { getProfileData, getActiveSocialLinks } from '@/lib/profile';
 import { SocialLinks } from '@/components/common/social-links';
 
-export async function Footer() {
+export async function Footer({ items }: { readonly items: readonly NavItem[] }) {
   const currentYear = new Date().getFullYear();
   const profile = await getProfileData();
   const activeSocialLinks = getActiveSocialLinks(profile);
 
   return (
-    <footer className="mt-auto border-t border-border py-10">
-      <Container size="narrow">
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-6 text-xs text-muted-foreground">
+    <footer className="mt-auto border-t border-border py-6">
+      <Container>
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-6 text-sm text-muted-foreground">
           {/* Copyright & Social */}
           <div className="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
-            <p>© {currentYear} {SITE_CONFIG.name}. Tüm hakları saklıdır.</p>
+            <p>© {currentYear} {SITE_CONFIG.name}.</p>
             {activeSocialLinks.length > 0 && (
               <SocialLinks links={activeSocialLinks} iconSize="sm" />
             )}
@@ -24,11 +25,11 @@ export async function Footer() {
 
           {/* Quick minimal nav & RSS */}
           <div className="flex items-center gap-4 sm:gap-5 flex-wrap justify-center sm:justify-end">
-            {NAV_ITEMS.map((item) => (
+            {[...items, { title: 'İletişim', href: '/contact' }].map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
-                className="hover:text-foreground transition-colors"
+                className="py-2 hover:text-foreground transition-colors"
               >
                 {item.title}
               </Link>

@@ -1,11 +1,11 @@
 {
   "name": "Yusuf Bozan",
   "short_name": "YB",
-  "description": "Yusuf Bozan — Kişisel notlar, yazılar ve düşünceler.",
+  "description": "Yusuf Bozan'ın izledikleri, okudukları ve notları.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0a0a0a",
-  "theme_color": "#0a0a0a",
+  "background_color": "#b6231b",
+  "theme_color": "#b6231b",
   "orientation": "portrait-primary",
   "icons": [
     {

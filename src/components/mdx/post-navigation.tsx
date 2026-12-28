@@ -19,11 +19,11 @@ export function PostNavigation({ previousPost, nextPost }: PostNavigationProps) 
           href={`/blog/${previousPost.slug}`}
           className="group flex flex-col gap-1.5 rounded-lg border border-border bg-card p-4 hover:border-foreground/30 transition-colors"
         >
-          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
+          <span className="inline-flex items-center gap-1 text-sm text-muted-foreground">
             <ArrowLeft className="h-3 w-3" />
-            Önceki Yazı
+            Önceki yazı
           </span>
-          <span className="text-sm font-medium text-foreground group-hover:underline underline-offset-4 decoration-1 line-clamp-2">
+          <span className="font-bold text-foreground group-hover:underline underline-offset-4 decoration-1 line-clamp-2">
             {previousPost.title}
           </span>
         </Link>
@@ -36,11 +36,11 @@ export function PostNavigation({ previousPost, nextPost }: PostNavigationProps) 
           href={`/blog/${nextPost.slug}`}
           className="group flex flex-col items-end gap-1.5 rounded-lg border border-border bg-card p-4 hover:border-foreground/30 transition-colors text-right"
         >
-          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
-            Sonraki Yazı
+          <span className="inline-flex items-center gap-1 text-sm text-muted-foreground">
+            Sonraki yazı
             <ArrowRight className="h-3 w-3" />
           </span>
-          <span className="text-sm font-medium text-foreground group-hover:underline underline-offset-4 decoration-1 line-clamp-2">
+          <span className="font-bold text-foreground group-hover:underline underline-offset-4 decoration-1 line-clamp-2">
             {nextPost.title}
           </span>
         </Link>

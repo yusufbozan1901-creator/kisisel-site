@@ -17,7 +17,16 @@ const config: Config = {
       },
     },
     extend: {
+      fontFamily: {
+        sans: ['var(--font-sans)', 'system-ui', 'sans-serif'],
+      },
       colors: {
+        band: {
+          DEFAULT: 'hsl(var(--band))',
+          foreground: 'hsl(var(--band-foreground))',
+        },
+        brand: 'hsl(var(--brand))',
+        destructive: 'hsl(var(--destructive) / <alpha-value>)',
         border: 'hsl(var(--border))',
         input: 'hsl(var(--input))',
         ring: 'hsl(var(--ring))',

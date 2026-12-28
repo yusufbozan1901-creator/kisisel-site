@@ -8,9 +8,16 @@ import { ShelfItemSchema, type Episode, type ShelfItem } from './schemas';
 
 const SHELF_DIRECTORY = path.join(process.cwd(), 'raf');
 
-/** Short episode label, e.g. "S02 • B04" */
-function episodeLabel({ season, episode }: Episode): string {
-  return `S${String(season).padStart(2, '0')} • B${String(episode).padStart(2, '0')}`;
+/** Where the reader or viewer is, in words: "s. 387" becomes "387. sayfadayım". */
+export function progressText(type: ShelfItem['type'], progress: string, lastEpisode?: Episode): string {
+  if (!progress) return lastEpisode ? `${lastEpisode.season}. sezon ${lastEpisode.episode}. bölümdeyim` : '';
+  if (type === 'book') {
+    const page = progress.match(/^(?:s|sf|sayfa)?\.?\s*(\d+)$/i);
+    return page ? `${Number(page[1])}. sayfadayım` : progress;
+  }
+  const place = type === 'series' ? progress.match(/^S\s*(\d+)(?:\D+(\d+))?$/i) : null;
+  if (!place) return progress;
+  return place[2] ? `${Number(place[1])}. sezon ${Number(place[2])}. bölümdeyim` : `${Number(place[1])}. sezondayım`;
 }
 
 function ensureDirectoryExists() {
@@ -75,7 +82,7 @@ export async function getAllShelfItems(): Promise<ShelfItem[]> {
 
           // While watching, the latest noted episode is the progress unless one is written
           const lastEpisode = item.status === 'watching' ? episodes.at(-1) : undefined;
-          const progress = item.progress || (lastEpisode ? episodeLabel(lastEpisode) : '');
+          const progress = progressText(item.type, item.progress, lastEpisode);
 
           const finishedAt = item.finishedAt ? resolveTurkeyTimestamp(item.finishedAt, fullPath) : '';
 
@@ -98,9 +105,28 @@ export async function getShelfItemBySlug(slug: string): Promise<ShelfItem | null
   return items.find((item) => item.slug === slug) || null;
 }
 
-/**
- * Items being watched or read right now, newest first. Feeds the home page card.
- */
-export function getInProgressItems(items: readonly ShelfItem[]): ShelfItem[] {
-  return items.filter((item) => item.status === 'watching' || item.status === 'reading');
+export function isInProgress(item: ShelfItem): boolean {
+  return item.status === 'watching' || item.status === 'reading';
+}
+
+const STATUS_TEXT: Record<ShelfItem['status'], string> = {
+  watching: 'izliyorum',
+  reading: 'okuyorum',
+  completed: 'bitirdim',
+  masterpiece: 'başyapıt',
+};
+
+const TYPE_TEXT: Record<ShelfItem['type'], string> = { movie: 'Film', series: 'Dizi', book: 'Kitap' };
+
+/** e.g. "Dizi, izliyorum" */
+export function describeItem(item: ShelfItem): string {
+  return `${TYPE_TEXT[item.type]}, ${STATUS_TEXT[item.status]}`;
+}
+
+/** What the home page opens with: things in progress, most recently touched first, else the last finished. */
+export function getFeaturedItems(items: readonly ShelfItem[], limit = 2): ShelfItem[] {
+  const lastTouched = (item: ShelfItem) =>
+    Math.max(0, ...[item.date, ...item.episodes.map(({ date }) => date)].map((date) => Date.parse(date ?? '') || 0));
+  const active = items.filter(isInProgress).sort((a, b) => lastTouched(b) - lastTouched(a));
+  return (active.length > 0 ? active : items).slice(0, limit);
 }

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Container } from '@/components/ui/container';
+import { PageBand } from '@/components/common/page-band';
 import { ContactForm } from '@/components/forms/contact-form';
 import { SITE_CONFIG } from '@/config/site';
 
@@ -30,23 +31,13 @@ export const metadata: Metadata = {
 
 export default function ContactPage() {
   return (
-    <div className="py-20 sm:py-28">
-      <Container size="narrow">
-        {/* Header */}
-        <div className="max-w-xl mb-12 space-y-3">
-          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground">
-            İletişim
-          </h1>
-          <p className="text-muted-foreground text-base leading-relaxed">
-            Yazılarım hakkında bir fikir paylaşmak, soru sormak veya iletişim kurmak için aşağıdaki formu kullanabilirsiniz.
-          </p>
-        </div>
-
-        {/* Secure Form */}
+    <>
+      <PageBand title="Bana yaz" text="Bir fikriniz, bir tavsiyeniz ya da yalnızca bir selamınız varsa buradan gönderebilirsiniz." />
+      <Container className="py-9 sm:py-12">
         <div className="max-w-xl">
           <ContactForm />
         </div>
       </Container>
-    </div>
+    </>
   );
 }

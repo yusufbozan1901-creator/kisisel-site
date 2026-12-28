@@ -12,14 +12,14 @@ export function Container({
 }: ContainerProps) {
   const sizeStyles = {
     narrow: 'max-w-4xl',
-    default: 'max-w-6xl',
+    default: 'max-w-[1160px]',
     wide: 'max-w-7xl',
   };
 
   return (
     <div
       className={cn(
-        'mx-auto w-full px-4 sm:px-6 lg:px-8',
+        'mx-auto w-full px-5 sm:px-8',
         sizeStyles[size],
         className
       )}
