@@ -1,12 +1,13 @@
 import { marked } from 'marked';
 import { getAllPosts, turkishSlugify, type Post } from './posts';
 import { describeItem, getAllShelfItems, isInProgress } from './shelf';
+import type { PhotoView } from './friends/photo-types';
 import { getAllThoughts, type Thought } from './thoughts';
 import { formatThoughtDate } from './utils';
 import { getAllVideos } from './videos';
 import type { Episode, ShelfItem, VideoItem } from './schemas';
 
-export type StreamKind = 'note' | 'movie' | 'series' | 'book' | 'video' | 'post';
+export type StreamKind = 'note' | 'movie' | 'series' | 'book' | 'video' | 'post' | 'photo';
 
 /** What a quoting note shows about the thing it quotes */
 export type QuoteView =
@@ -44,6 +45,8 @@ export interface StreamEntry {
   readonly audio: string;
   readonly youtubeId: string;
   readonly tags: readonly string[];
+  /** Only friends' shares have these */
+  readonly photos: readonly PhotoView[];
   readonly quote?: QuoteView;
 }
 
@@ -66,15 +69,15 @@ export function excerpt(markdown: string): string {
   return `${text.slice(0, EXCERPT_LENGTH).replace(/\s+\S*$/, '')}…`;
 }
 
-const EMPTY = {
-  label: '', title: '', href: '', poster: '', rating: '', text: '', html: '', image: '', audio: '', youtubeId: '', tags: [],
+export const EMPTY_ENTRY = {
+  label: '', title: '', href: '', poster: '', rating: '', text: '', html: '', image: '', audio: '', youtubeId: '', tags: [], photos: [],
 } as const;
 
 function workEntry(item: ShelfItem): StreamEntry {
   const date = (!isInProgress(item) && item.finishedAt) || item.date || '';
   const summary = excerpt(item.content || item.description);
   return {
-    ...EMPTY,
+    ...EMPTY_ENTRY,
     id: `raf-${item.slug}`,
     ref: `raf/${item.slug}`,
     kind: item.type,
@@ -92,7 +95,7 @@ function workEntry(item: ShelfItem): StreamEntry {
 function episodeEntry(item: ShelfItem, episode: Episode): StreamEntry {
   const key = `${episode.season}x${episode.episode}`;
   return {
-    ...EMPTY,
+    ...EMPTY_ENTRY,
     id: `raf-${item.slug}-${key}`,
     ref: `raf/${item.slug}#${key}`,
     kind: 'series',
@@ -144,7 +147,7 @@ export function toShares({ thoughts, shelf, videos, posts }: Sources): Share[] {
   for (const video of videos) {
     const date = video.date ? String(video.date) : '';
     add({
-      ...EMPTY,
+      ...EMPTY_ENTRY,
       id: `video-${video.slug}`,
       ref: `videolar/${video.slug}`,
       kind: 'video',
@@ -159,7 +162,7 @@ export function toShares({ thoughts, shelf, videos, posts }: Sources): Share[] {
   }
   for (const post of posts) {
     add({
-      ...EMPTY,
+      ...EMPTY_ENTRY,
       id: `yazi-${post.slug}`,
       ref: `yazilar/${post.slug}`,
       kind: 'post',
@@ -175,7 +178,7 @@ export function toShares({ thoughts, shelf, videos, posts }: Sources): Share[] {
   }
   for (const thought of thoughts) {
     add({
-      ...EMPTY,
+      ...EMPTY_ENTRY,
       id: thought.slug,
       ref: `akis/${thought.slug}`,
       kind: 'note',

@@ -4,6 +4,7 @@ import { Comments } from '@/components/comments/comments';
 import { Poster } from '@/components/common/poster';
 import { ShareButton } from '@/components/common/share-button';
 import { AudioPlayer } from '@/components/mdx/audio-player';
+import { PhotoStrip } from '@/components/photos/photo-strip';
 import { LiteYouTubeEmbed } from '@/components/videos/lite-youtube-embed';
 import type { QuoteView, StreamEntry } from '@/lib/stream';
 import { cn, isUnoptimized } from '@/lib/utils';
@@ -79,6 +80,7 @@ interface StreamCardProps {
 
 export function StreamCard({ entry, isHighlighted, isPrivate }: StreamCardProps) {
   const isNote = entry.kind === 'note';
+  const isPhoto = entry.kind === 'photo';
   const isWork = entry.kind === 'movie' || entry.kind === 'series' || entry.kind === 'book';
 
   return (
@@ -89,7 +91,13 @@ export function StreamCard({ entry, isHighlighted, isPrivate }: StreamCardProps)
         isHighlighted && '-mx-4 rounded-lg px-4 ring-1 ring-foreground/50'
       )}
     >
-      {!isNote && (
+      {isPhoto && (
+        <>
+          <PhotoStrip photos={entry.photos} alt={entry.text.slice(0, 120) || 'Fotoğraf'} />
+          {entry.text && <p className="mt-3 whitespace-pre-line [overflow-wrap:anywhere]">{entry.text}</p>}
+        </>
+      )}
+      {!isNote && !isPhoto && (
         <div className="flex gap-3.5 sm:gap-[1.125rem]">
           {isWork && (
             <Link href={entry.href} tabIndex={-1} aria-hidden="true" className="w-[72px] shrink-0 self-start sm:w-[84px]">

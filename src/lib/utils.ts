@@ -97,3 +97,10 @@ export function formatThoughtDate(dateString: string): string {
     return dateString;
   }
 }
+
+/** For the last day, e.g. "3 saat önce" */
+export function formatAge(date: string, now = Date.now()): string {
+  const minutes = Math.floor((now - Date.parse(date)) / 60_000);
+  if (minutes < 1) return 'şimdi';
+  return minutes < 60 ? `${minutes} dakika önce` : `${Math.floor(minutes / 60)} saat önce`;
+}

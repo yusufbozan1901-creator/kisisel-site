@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { PhotoPost } from '../friends/photo-types';
 
 export const SHELF_TYPES = ['Film', 'Dizi', 'Kitap'] as const;
 export const SHELF_STATUSES = ['İzleniyor', 'Okunuyor', 'Tamamlandı', 'Başyapıt'] as const;
@@ -175,7 +176,15 @@ export type Saved<T extends { file: unknown }> = Omit<T, 'file'> & {
   readonly date: string;
 };
 
+export interface OwnerPhotos {
+  /** Whether a file store is connected */
+  readonly isEnabled: boolean;
+  readonly posts: readonly PhotoPost[];
+  readonly stories: readonly PhotoPost[];
+}
+
 export interface PanelData {
+  readonly photos: OwnerPhotos;
   readonly comments: readonly OwnerComment[];
   readonly shelf: readonly Saved<ShelfInput>[];
   readonly notes: readonly Saved<NoteInput>[];

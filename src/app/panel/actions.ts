@@ -15,6 +15,8 @@ import {
 } from '@/lib/panel/auth';
 import { deleteComment, listAllComments, markCommentsSeen, replyToComment } from '@/lib/friends/comments';
 import { MAX_COMMENT_LENGTH } from '@/lib/friends/limits';
+import { MAX_CAPTION_LENGTH, MAX_PHOTOS } from '@/lib/friends/photo-types';
+import { createPhotoPost, deletePhotoPost, isPhotosEnabled, setPhotoCaption } from '@/lib/friends/photos';
 import { isMembersEnabled } from '@/lib/members/db';
 import {
   clearAttempts,
@@ -25,12 +27,13 @@ import {
   setMemberStatus,
   type Member,
 } from '@/lib/members/members';
-import { deleteEntry, saveEntry } from '@/lib/panel/content';
+import { deleteEntry, readPhotos, saveEntry } from '@/lib/panel/content';
 import { PanelError } from '@/lib/panel/github';
 import {
   EntryInputSchema,
   ImageUploadSchema,
   type OwnerComment,
+  type OwnerPhotos,
   type PanelData,
   type PanelResult,
 } from '@/lib/panel/types';
@@ -173,6 +176,50 @@ export async function commentAction(input: unknown): Promise<CommentsResult> {
     return { ok: true, comments: await listAllComments() };
   } catch (error) {
     console.error('Panel comments:', error);
+    return { ok: false, error: 'İşlem yapılamadı. Tekrar dene.' };
+  }
+}
+
+const caption = z.string().trim().max(MAX_CAPTION_LENGTH);
+const PhotoOperationSchema = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('create'),
+    type: z.enum(['photo', 'story']),
+    caption,
+    photoIds: z.array(z.string().uuid()).min(1).max(MAX_PHOTOS),
+  }),
+  z.object({ kind: z.literal('caption'), id: z.string().uuid(), caption }),
+  z.object({ kind: z.literal('delete'), id: z.string().uuid() }),
+]);
+export type PhotoOperation = z.infer<typeof PhotoOperationSchema>;
+
+export type PhotosResult =
+  | { readonly ok: true; readonly photos: OwnerPhotos }
+  | { readonly ok: false; readonly error: string };
+
+export async function photoAction(input: unknown): Promise<PhotosResult> {
+  if (!(await hasSession())) return { ok: false, error: 'Oturumun kapanmış. Sayfayı yenile ve tekrar gir.' };
+  const operation = PhotoOperationSchema.safeParse(input);
+  if (!operation.success || !isPhotosEnabled()) return { ok: false, error: 'Bu işlem yapılamadı.' };
+  try {
+    switch (operation.data.kind) {
+      case 'create': {
+        const { type, photoIds } = operation.data;
+        if (!(await createPhotoPost(type, operation.data.caption, photoIds))) {
+          return { ok: false, error: 'Fotoğraflar bulunamadı. Sayfayı yenileyip yeniden seç.' };
+        }
+        break;
+      }
+      case 'caption':
+        await setPhotoCaption(operation.data.id, operation.data.caption);
+        break;
+      case 'delete':
+        await deletePhotoPost(operation.data.id);
+        break;
+    }
+    return { ok: true, photos: await readPhotos() };
+  } catch (error) {
+    console.error('Panel photos:', error);
     return { ok: false, error: 'İşlem yapılamadı. Tekrar dene.' };
   }
 }

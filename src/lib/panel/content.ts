@@ -1,6 +1,7 @@
 import { randomUUID } from 'crypto';
 import matter from 'gray-matter';
 import { deleteCommentsOf, listAllComments } from '../friends/comments';
+import { isPhotosEnabled, listPhotoPosts } from '../friends/photos';
 import {
   deletePrivateEntry,
   listPrivateEntries,
@@ -28,6 +29,7 @@ import {
   type ImageUpload,
   type NoteInput,
   type OwnerComment,
+  type OwnerPhotos,
   type PanelData,
   type PostInput,
   type Saved,
@@ -241,8 +243,19 @@ async function readComments(): Promise<OwnerComment[]> {
   });
 }
 
+export async function readPhotos(): Promise<OwnerPhotos> {
+  if (!isPhotosEnabled()) return { isEnabled: false, posts: [], stories: [] };
+  try {
+    const [posts, stories] = await Promise.all([listPhotoPosts('photo'), listPhotoPosts('story')]);
+    return { isEnabled: true, posts, stories };
+  } catch (error) {
+    console.error('Panel photos:', error);
+    return { isEnabled: true, posts: [], stories: [] };
+  }
+}
+
 async function toPanelData(snapshot: Snapshot): Promise<PanelData> {
-  const [ownRaf, ownAkis, ownVideolar, ownYazilar, settings, secret, comments] = await Promise.all([
+  const [ownRaf, ownAkis, ownVideolar, ownYazilar, settings, secret, comments, photos] = await Promise.all([
     readFolder(snapshot, 'raf'),
     readFolder(snapshot, 'akis'),
     readFolder(snapshot, 'videolar'),
@@ -250,10 +263,12 @@ async function toPanelData(snapshot: Snapshot): Promise<PanelData> {
     readSettings(snapshot),
     readPrivate(),
     readComments(),
+    readPhotos(),
   ]);
   const secretIn = (folder: string) => secret.filter(({ file }) => file.path.startsWith(`${PRIVATE_PREFIX}${folder}/`));
   return {
     comments,
+    photos,
     shelf: newestFirst([...ownRaf, ...secretIn('raf')].map(toShelfEntry)),
     notes: newestFirst([...ownAkis, ...secretIn('akis')].map(toNoteEntry)),
     videos: newestFirst([...ownVideolar, ...secretIn('videolar')].map(toVideoEntry)),

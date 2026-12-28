@@ -9,6 +9,7 @@ const PAGE_SIZE = 30;
 
 const FILTERS: readonly { readonly value: StreamKind | 'all'; readonly title: string }[] = [
   { value: 'all', title: 'Hepsi' },
+  { value: 'photo', title: 'Fotoğraflar' },
   { value: 'note', title: 'Notlar' },
   { value: 'series', title: 'Diziler' },
   { value: 'movie', title: 'Filmler' },

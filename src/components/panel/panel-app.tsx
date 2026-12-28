@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { deleteAction, logoutAction, saveAction } from '@/app/panel/actions';
+import { deleteAction, logoutAction, photoAction, saveAction } from '@/app/panel/actions';
 import type { Member } from '@/lib/members/members';
 import {
   isPrivatePath,
@@ -15,7 +15,8 @@ import {
   type ShelfInput,
   type VideoInput,
 } from '@/lib/panel/types';
-import { normalizeForMatch } from '@/lib/utils';
+import type { PhotoPost } from '@/lib/friends/photo-types';
+import { formatAge, normalizeForMatch } from '@/lib/utils';
 import { CommentsScreen } from './comments';
 import { FriendsContext, TextField, Thumb } from './fields';
 import {
@@ -30,6 +31,7 @@ import {
   type ShareOption,
 } from './forms';
 import { MemberRequests, MembersScreen, type MembersState } from './members';
+import { EditPhotoForm, NewPhotoForm, PhotoRow, type RunPhotoOperation } from './photos';
 import { goTo, setUnsaved, useScreen } from './navigation';
 
 type Work = Saved<ShelfInput>;
@@ -98,7 +100,7 @@ function listShares(data: PanelData): ShareOption[] {
 }
 
 /** Shows the first few rows and the rest on request. */
-function Rows<T extends AnyEntry>({
+function Rows<T extends AnyEntry | PhotoPost>({
   title,
   entries,
   limit = 4,
@@ -116,7 +118,7 @@ function Rows<T extends AnyEntry>({
     <section>
       <h2>{title}</h2>
       {visible.map((entry) => (
-        <div key={entry.file.path} className="panel-row">
+        <div key={'file' in entry ? entry.file.path : entry.id} className="panel-row">
           {render(entry)}
         </div>
       ))}
@@ -239,6 +241,12 @@ function HomeScreen({ data, members, onMembersChange }: HomeScreenProps) {
         <a href={linkTo('yeni', 'not')}>Kısa not</a>
         <a href={linkTo('yeni', 'video')}>Video</a>
         <a href={linkTo('yeni', 'yazi')}>Uzun yazı</a>
+        {data.photos.isEnabled && (
+          <>
+            <a href={linkTo('yeni', 'foto')}>Fotoğraf</a>
+            <a href={linkTo('yeni', 'hikaye')}>Hikaye</a>
+          </>
+        )}
       </nav>
 
       {data.shelf.length > 8 && <TextField label="Rafında ara" value={query} onChange={setQuery} />}
@@ -267,6 +275,17 @@ function HomeScreen({ data, members, onMembersChange }: HomeScreenProps) {
         render={(work) => <WorkRow work={work} />}
       />
       {wanted && works.length === 0 && <p className="panel-hint">Rafında böyle bir şey yok.</p>}
+      <Rows
+        title="Hikayelerin"
+        entries={data.photos.stories}
+        render={(post) => <PhotoRow post={post} detail={`${formatAge(post.date)}, 24 saat dolunca kaybolur`} href={linkTo('foto', post.id)} />}
+      />
+      <Rows
+        title="Fotoğrafların"
+        entries={data.photos.posts}
+        limit={3}
+        render={(post) => <PhotoRow post={post} detail={formatDay(post.date)} href={linkTo('foto', post.id)} />}
+      />
       <Rows
         title="Notların"
         entries={data.notes}
@@ -430,10 +449,29 @@ export function PanelApp({ initialData, initialMembers }: PanelAppProps) {
 
   const allShares = listShares(data);
   // A quote must not reveal what only friends see
+  const runPhotoOperation: RunPhotoOperation = async (operation, message) => {
+    const result = await photoAction(operation);
+    if (!result.ok) return result.error;
+    const deleted = operation.kind === 'delete' ? `ozel/foto/${operation.id}` : '';
+    setUnsaved(false);
+    setData((current) => ({
+      ...current,
+      photos: result.photos,
+      comments: current.comments.filter(({ target }) => target !== deleted),
+    }));
+    setToast(message);
+    goTo(HOME);
+    return null;
+  };
+
   const shares = allShares.filter(({ ref }) => !isPrivatePath(ref));
   const titleOf = (wanted: string) => {
     const share = allShares.find(({ ref }) => ref === wanted);
-    return share ? [share.title.slice(0, 80), wanted.includes('#') && share.detail].filter(Boolean).join(', ') : '';
+    if (!share) {
+      const post = data.photos.posts.find(({ id }) => wanted === `ozel/foto/${id}`);
+      return post ? post.caption.slice(0, 80) || 'Fotoğraf' : '';
+    }
+    return [share.title.slice(0, 80), wanted.includes('#') && share.detail].filter(Boolean).join(', ');
   };
 
   const editForm = (entry: AnyEntry) => {
@@ -451,6 +489,14 @@ export function PanelApp({ initialData, initialMembers }: PanelAppProps) {
   };
 
   const content = () => {
+    if (screen === 'foto') {
+      const isStory = data.photos.stories.some(({ id }) => id === target);
+      const post = [...data.photos.posts, ...data.photos.stories].find(({ id }) => id === target);
+      if (post) return <EditPhotoForm key={key} post={post} isStory={isStory} back={HOME} onRun={runPhotoOperation} />;
+    }
+    if (screen === 'yeni' && data.photos.isEnabled && (target === 'foto' || target === 'hikaye')) {
+      return <NewPhotoForm key={key} kind={target === 'foto' ? 'photo' : 'story'} back={HOME} onRun={runPhotoOperation} />;
+    }
     if (screen === 'yeni') {
       const shared = { back: HOME, onSave: save };
       const type = WORK_TYPES[target];

@@ -1,9 +1,11 @@
 import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
+import { after } from 'next/server';
 import { LoginForm } from '@/components/panel/login-form';
 import { PanelApp } from '@/components/panel/panel-app';
 import { SESSION_COOKIE, getPanelConfig, isValidSession } from '@/lib/panel/auth';
 import type { MembersState } from '@/components/panel/members';
+import { removeUnusedPhotos } from '@/lib/friends/photos';
 import { isMembersEnabled } from '@/lib/members/db';
 import { listMembers } from '@/lib/members/members';
 import { loadPanelData } from '@/lib/panel/content';
@@ -54,6 +56,7 @@ export default async function PanelPage() {
   if (!getPanelConfig()) return <Message title="Panel henüz hazır değil" text="Şifre ve anahtar kurulumu bekleniyor." />;
   if (!isValidSession(session)) return <LoginForm />;
 
+  after(removeUnusedPhotos);
   const [result, members] = await Promise.all([load(), loadMembers()]);
   if (!result.ok) return <Message title="Panel açılamadı" text={result.error} />;
   return <PanelApp initialData={result.data} initialMembers={members} />;

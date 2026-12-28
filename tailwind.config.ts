@@ -58,6 +58,8 @@ const config: Config = {
         md: 'calc(var(--radius) - 2px)',
         sm: 'calc(var(--radius) - 4px)',
       },
+      keyframes: { story: { from: { width: '0' }, to: { width: '100%' } } },
+      animation: { story: 'story 6s linear forwards' },
     },
   },
   plugins: [typography],

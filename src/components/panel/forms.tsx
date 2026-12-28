@@ -50,7 +50,7 @@ interface FormOptions<T> {
   readonly deleteLabel?: string;
 }
 
-function useForm<T>(initial: T, { back, check, save, onDelete, deleteLabel = 'Bu kaydı sil' }: FormOptions<T>): Form<T> {
+export function useForm<T>(initial: T, { back, check, save, onDelete, deleteLabel = 'Bu kaydı sil' }: FormOptions<T>): Form<T> {
   const [draft, setDraft] = React.useState(initial);
   const [error, setError] = React.useState('');
   const [isBusy, setBusy] = React.useState(false);

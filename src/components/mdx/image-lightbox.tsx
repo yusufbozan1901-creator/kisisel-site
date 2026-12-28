@@ -17,7 +17,7 @@ export function ImageLightbox() {
         !target.closest('a, [role="dialog"]')
       ) {
         const img = target as HTMLImageElement;
-        setSrc(img.src);
+        setSrc(img.dataset.full ?? img.src);
         setAlt(img.alt || '');
       }
     };

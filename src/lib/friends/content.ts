@@ -3,9 +3,12 @@ import { requireFriend } from '../members/session';
 import { parsePost, renderPost, type Post } from '../posts';
 import type { ShelfItem } from '../schemas';
 import { parseShelfItem } from '../shelf';
-import { getPublicSources, toShares, toStream, type Share, type StreamEntry } from '../stream';
+import { EMPTY_ENTRY, getPublicSources, toShares, toStream, type Share, type StreamEntry } from '../stream';
 import { parseThought, type Thought } from '../thoughts';
+import { formatThoughtDate } from '../utils';
 import { parseVideo } from '../videos';
+import type { PhotoPost } from './photo-types';
+import { listPhotoPosts } from './photos';
 import { listPrivateEntries, readPrivateEntry } from './store';
 
 const pathOf = (folder: string, slug: string) => `ozel/${folder}/${slug}.md`;
@@ -17,8 +20,27 @@ interface FriendShares {
   readonly thoughts: readonly Thought[];
 }
 
+const toPhotoShare = ({ id, caption, date, photos }: PhotoPost): Share => ({
+  hidden: false,
+  entry: {
+    ...EMPTY_ENTRY,
+    id: `foto-${id}`,
+    ref: `ozel/foto/${id}`,
+    kind: 'photo',
+    date,
+    formattedDate: formatThoughtDate(date),
+    label: 'Fotoğraf',
+    text: caption,
+    photos,
+  },
+});
+
 async function loadShares(): Promise<FriendShares> {
-  const [entries, publicSources] = await Promise.all([listPrivateEntries(), getPublicSources()]);
+  const [entries, publicSources, photoPosts] = await Promise.all([
+    listPrivateEntries(),
+    getPublicSources(),
+    listPhotoPosts('photo'),
+  ]);
   const read = <T>(folder: string, parse: (slug: string, text: string, fullPath: string) => T): T[] =>
     entries
       .filter((entry) => entry.path.startsWith(`ozel/${folder}/`))
@@ -34,7 +56,7 @@ async function loadShares(): Promise<FriendShares> {
   // There is no other list of these works, so each one is always shown
   const shares = toShares({ thoughts, shelf: works.map((item) => ({ ...item, feed: true })), videos, posts: read('yazilar', parsePost) });
   const own = shares.map(({ entry, hidden }) => ({ hidden, entry: { ...entry, ref: `ozel/${entry.ref}`, href: friendHref(entry) } }));
-  return { own, thoughts, everyone: toShares(publicSources) };
+  return { own: [...own, ...photoPosts.map(toPhotoShare)], thoughts, everyone: toShares(publicSources) };
 }
 
 /** Everything shared with friends only, newest first. */

@@ -4,6 +4,7 @@ import { getFriendShares } from '@/lib/friends/content';
 import { MAX_COMMENT_LENGTH } from '@/lib/friends/limits';
 import { isOverLimit, type Member } from '@/lib/members/members';
 import { getCurrentMember } from '@/lib/members/session';
+import { isFromThisSite } from '@/lib/request';
 import { excerpt } from '@/lib/stream';
 
 const ref = z.string().min(1).max(300);
@@ -32,12 +33,6 @@ async function forFriend(work: (member: Member) => Promise<Response>): Promise<R
     console.error('Comments:', error);
     return refuse('Şu an bağlantı kurulamadı. Biraz sonra tekrar dene.', 503);
   }
-}
-
-/** Another website must not be able to write in a friend's name. */
-function isFromThisSite(request: Request): boolean {
-  const origin = request.headers.get('origin');
-  return origin !== null && URL.canParse(origin) && new URL(origin).host === request.headers.get('host');
 }
 
 /** Without a question: how many comments each share has. */

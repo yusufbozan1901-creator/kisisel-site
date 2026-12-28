@@ -53,6 +53,21 @@ const SCHEMA = `
   );
   CREATE INDEX IF NOT EXISTS comments_target ON comments (target);
   CREATE INDEX IF NOT EXISTS comments_member ON comments (member_id);
+  CREATE TABLE IF NOT EXISTS photo_posts (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    kind text NOT NULL CHECK (kind IN ('photo', 'story')),
+    caption text NOT NULL DEFAULT '',
+    created_at timestamptz NOT NULL DEFAULT now()
+  );
+  CREATE TABLE IF NOT EXISTS photos (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    post_id uuid REFERENCES photo_posts(id) ON DELETE SET NULL,
+    position int NOT NULL DEFAULT 0,
+    width int NOT NULL,
+    height int NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now()
+  );
+  CREATE INDEX IF NOT EXISTS photos_post ON photos (post_id);
 `;
 
 let ready: Promise<Pool> | null = null;
