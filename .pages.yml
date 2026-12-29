@@ -43,7 +43,7 @@ content:
         type: select
         description: "**İzleniyor** ve **Okunuyor** olanlar ana sayfadaki \"Şu An Rafta\" kutusunda kendiliğinden çıkar."
         options:
-          values: [İzleniyor, Okunuyor, Tamamlandı, Başyapıt]
+          values: [İzleniyor, Okunuyor, Tamamlandı, Başyapıt, Yarım kaldı]
         required: true
 
       - name: rating

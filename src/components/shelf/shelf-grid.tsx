@@ -73,6 +73,24 @@ function FinishedWork({ item }: { readonly item: ShelfCard }) {
   );
 }
 
+function Covers({ id, title, items }: { readonly id: string; readonly title: string; readonly items: readonly ShelfCard[] }) {
+  if (items.length === 0) return null;
+  return (
+    <section aria-labelledby={id} className="pt-8">
+      <h2 id={id} className={HEADING}>
+        {title}
+      </h2>
+      <ul className="mt-3.5 grid grid-cols-3 gap-x-3 gap-y-6 sm:grid-cols-4 sm:gap-x-5 sm:gap-y-8 lg:grid-cols-6">
+        {items.map((item) => (
+          <li key={item.href} className="min-w-0">
+            <FinishedWork item={item} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export function ShelfGrid({ items: everyone }: { readonly items: readonly ShelfCard[] }) {
   const { works } = useVisitor();
   const [filter, setFilter] = React.useState<Filter>('all');
@@ -85,7 +103,8 @@ export function ShelfGrid({ items: everyone }: { readonly items: readonly ShelfC
   const visible = items.filter((item) => matches(item, filter) && normalizeForMatch(item.title).includes(wanted));
   if (sort !== 'latest') visible.sort((a, b) => (Number(b[sort]) || 0) - (Number(a[sort]) || 0));
   const current = visible.filter(({ isInProgress }) => isInProgress);
-  const finished = visible.filter(({ isInProgress }) => !isInProgress);
+  const paused = visible.filter(({ isPaused }) => isPaused);
+  const finished = visible.filter(({ isInProgress, isPaused }) => !isInProgress && !isPaused);
 
   if (items.length === 0) return <p className="py-8 text-muted-foreground">Raf henüz boş.</p>;
 
@@ -134,20 +153,15 @@ export function ShelfGrid({ items: everyone }: { readonly items: readonly ShelfC
           </ul>
         </section>
       )}
-      {finished.length > 0 && (
-        <section aria-labelledby="bitirdiklerim" className="pt-8">
-          <h2 id="bitirdiklerim" className={HEADING}>
-            Bitirdiklerim
-          </h2>
-          <ul className="mt-3.5 grid grid-cols-3 gap-x-3 gap-y-6 sm:grid-cols-4 sm:gap-x-5 sm:gap-y-8 lg:grid-cols-6">
-            {finished.map((item) => (
-              <li key={item.href} className="min-w-0">
-                <FinishedWork item={item} />
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <Covers id="bitirdiklerim" title="Bitirdiklerim" items={finished} />
+      <Covers id="yarim-kalanlar" title="Yarım kalanlar" items={paused} />
+      <p className="pt-10 text-[0.875rem] text-muted-foreground">
+        Dizi bilgileri ve afişlerin çoğu{' '}
+        <a href="https://www.tvmaze.com" target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-foreground">
+          TVmaze
+        </a>{' '}
+        sitesinden.
+      </p>
     </>
   );
 }

@@ -153,13 +153,14 @@ export const ShelfItemSchema = z.object({
     .min(1, 'Eser durumu zorunludur')
     .transform((val) => {
       const lower = normalizeForMatch(val);
+      if (lower.includes('yarim') || lower === 'paused') return 'paused';
       if (lower.includes('tamam') || lower === 'completed') return 'completed';
       if (lower.includes('okun') || lower === 'reading') return 'reading';
       if (lower.includes('bas') || lower.includes('başyapit') || lower === 'masterpiece') return 'masterpiece';
       if (lower.includes('izle') || lower === 'watching') return 'watching';
       return 'invalid_status';
     })
-    .pipe(z.enum(['completed', 'reading', 'masterpiece', 'watching'])),
+    .pipe(z.enum(['completed', 'reading', 'masterpiece', 'watching', 'paused'])),
   progress: z.union([z.string(), z.number()]).transform((val) => String(val).trim()).optional().default(''),
   /** How many pages the book has */
   pages: z.union([z.string(), z.number()]).transform(String).catch('').default(''),

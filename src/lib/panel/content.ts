@@ -355,6 +355,7 @@ export function stampDates(input: ShelfInput, previous: Data | null, now: string
   const isActive = (status: unknown) => /izle|oku/.test(normalizeForMatch(str(status)));
   let finishedAt = input.finishedAt;
   if (isActive(input.status)) finishedAt = '';
+  else if (input.status === 'Yarım kaldı') finishedAt = '';
   else if (!finishedAt && previous && isActive(previous.status)) finishedAt = now;
   return {
     ...input,

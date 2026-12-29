@@ -9,6 +9,7 @@ describe('ShelfItemSchema', () => {
     ['İzleniyor', 'watching'],
     ['Okunuyor', 'reading'],
     ['Başyapıt', 'masterpiece'],
+    ['Yarım kaldı', 'paused'],
   ])('maps status %s to %s', (status, expected) => {
     expect(ShelfItemSchema.parse({ slug: 'a', title: 'A', type: 'Dizi', status }).status).toBe(expected);
   });

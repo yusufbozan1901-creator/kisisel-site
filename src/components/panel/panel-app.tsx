@@ -51,6 +51,7 @@ const slugOf = (entry: AnyEntry) => entry.file.path.replace(/\.md$/, '');
 const quoteLink = (ref: string) => linkTo('yeni', 'not', ref);
 
 const isActive = (work: Work) => work.status === 'İzleniyor' || work.status === 'Okunuyor';
+const isPaused = (work: Work) => work.status === 'Yarım kaldı';
 const formatRating = (value: number) => (value === 10 ? '10' : value.toFixed(1));
 
 function formatDay(date: string): string {
@@ -259,9 +260,10 @@ function HomeScreen({ data, members, onMembersChange }: HomeScreenProps) {
       )}
       <Rows
         title="Bitirdiklerin"
-        entries={works.filter((work) => !isActive(work))}
+        entries={works.filter((work) => !isActive(work) && !isPaused(work))}
         render={(work) => <WorkRow work={work} />}
       />
+      <Rows title="Yarım kalanlar" entries={works.filter(isPaused)} render={(work) => <WorkRow work={work} />} />
       {wanted && works.length === 0 && <p className="panel-hint">Rafında böyle bir şey yok.</p>}
       <Rows
         title="Hikayelerin"

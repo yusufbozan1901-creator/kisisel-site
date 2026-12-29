@@ -148,6 +148,7 @@ export function ShelfForm({ initial, back, onSave, onDelete }: FormProps<ShelfIn
     { value: words.active, label: draft.type === 'Kitap' ? 'Şu an okuyorum' : 'Şu an izliyorum' },
     { value: 'Tamamlandı', label: 'Bitirdim' },
     { value: 'Başyapıt', label: 'Bitirdim, başyapıt' },
+    { value: 'Yarım kaldı', label: 'Yarım kaldı' },
   ] as const;
   const status = isActive(draft.status) ? words.active : draft.status;
   const categories = [...new Set([...SHELF_CATEGORIES, ...draft.categories])];

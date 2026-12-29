@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { PhotoPost } from '../friends/photo-types';
 
 export const SHELF_TYPES = ['Film', 'Dizi', 'Kitap'] as const;
-export const SHELF_STATUSES = ['İzleniyor', 'Okunuyor', 'Tamamlandı', 'Başyapıt'] as const;
+export const SHELF_STATUSES = ['İzleniyor', 'Okunuyor', 'Tamamlandı', 'Başyapıt', 'Yarım kaldı'] as const;
 export const FOCUS_STATUSES = ['Çalışıyorum', 'Ara verildi'] as const;
 export const SOCIAL_PLATFORMS = ['instagram', 'twitter', 'youtube', 'facebook', 'github', 'linkedin'] as const;
 export const SHELF_CATEGORIES = [

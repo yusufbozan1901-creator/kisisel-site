@@ -68,6 +68,7 @@ describe('panel files', () => {
     expect(watching.finishedAt).toBe('');
     const done: ShelfInput = { ...series, status: 'Tamamlandı' };
     expect(stampDates(done, { status: 'İzleniyor' }, now).finishedAt).toBe(now);
+    expect(stampDates({ ...done, status: 'Yarım kaldı' }, { status: 'İzleniyor' }, now).finishedAt).toBe('');
     expect(stampDates(done, { status: 'Tamamlandı' }, now).finishedAt).toBe('');
     expect(stampDates(done, null, now).finishedAt).toBe('');
   });

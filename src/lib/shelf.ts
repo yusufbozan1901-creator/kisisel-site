@@ -117,6 +117,7 @@ const STATUS_TEXT: Record<ShelfItem['status'], string> = {
   reading: 'okuyorum',
   completed: 'bitirdim',
   masterpiece: 'başyapıt',
+  paused: 'yarım kaldı',
 };
 
 const TYPE_TEXT: Record<ShelfItem['type'], string> = { movie: 'Film', series: 'Dizi', book: 'Kitap' };
@@ -131,6 +132,8 @@ export interface ShelfCard extends Pick<ShelfItem, 'slug' | 'title' | 'type' | '
   readonly href: string;
   readonly isPrivate: boolean;
   readonly isInProgress: boolean;
+  /** Started and left */
+  readonly isPaused: boolean;
   readonly detail: string;
   readonly pages: string;
   /** 0 to 1, for books whose number of pages is known */
@@ -143,6 +146,7 @@ export function toShelfCard(item: ShelfItem, isPrivate = false): ShelfCard {
     slug, title, type, poster, rating, year, progress, pages, isPrivate,
     href: `${isPrivate ? '/arkadas/raf' : '/rafim'}/${slug}`,
     isInProgress: isInProgress(item),
+    isPaused: item.status === 'paused',
     detail: describeItem(item),
     readShare: type === 'book' && isInProgress(item) ? readShare(progress, pages) : null,
   };
@@ -153,5 +157,5 @@ export function getFeaturedItems(items: readonly ShelfItem[], limit = 2): ShelfI
   const lastTouched = (item: ShelfItem) =>
     Math.max(0, ...[item.date, ...item.episodes.map(({ date }) => date)].map((date) => Date.parse(date ?? '') || 0));
   const active = items.filter(isInProgress).sort((a, b) => lastTouched(b) - lastTouched(a));
-  return (active.length > 0 ? active : items).slice(0, limit);
+  return (active.length > 0 ? active : items.filter(({ status }) => status !== 'paused')).slice(0, limit);
 }
