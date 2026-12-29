@@ -136,14 +136,17 @@ export function ShelfForm({ initial, back, onSave, onDelete }: FormProps<ShelfIn
     check: ({ title }) => (title.trim() ? null : 'Önce adını yaz.'),
     save: (value, uploads) =>
       onSave(
-        isActive(value.status) ? { ...value, rating: null } : { ...value, progress: '' },
+        isActive(value.status)
+          ? { ...value, rating: null }
+          : { ...value, progress: value.status === 'Yarım kaldı' ? value.progress : '' },
         uploads,
         back
       ),
   });
 
   // Episode notes already show how far a series is; books and series without notes need a word
-  const asksProgress = isActive(draft.status) && draft.type !== 'Film' && draft.episodes.length === 0;
+  const isPaused = draft.status === 'Yarım kaldı';
+  const asksProgress = (isActive(draft.status) || isPaused) && draft.type !== 'Film' && draft.episodes.length === 0;
   const statuses = [
     { value: words.active, label: draft.type === 'Kitap' ? 'Şu an okuyorum' : 'Şu an izliyorum' },
     { value: 'Tamamlandı', label: 'Bitirdim' },
@@ -165,9 +168,9 @@ export function ShelfForm({ initial, back, onSave, onDelete }: FormProps<ShelfIn
       />
       {asksProgress && (
         <TextField
-          label="Neredesin?"
+          label={isPaused ? 'Nerede kaldın?' : 'Neredesin?'}
           value={draft.progress}
-          placeholder={draft.type === 'Kitap' ? 'Örn. s. 120' : 'Örn. S02'}
+          placeholder={draft.type === 'Kitap' ? 'Örn. s. 120' : isPaused ? 'Örn. İlk 2 sezonu izledim' : 'Örn. S02'}
           onChange={(progress) => set({ progress })}
         />
       )}

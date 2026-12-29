@@ -62,7 +62,9 @@ export async function parseShelfItem(slug: string, fileContents: string, fullPat
 
   // While watching, the latest noted episode is the progress unless one is written
   const lastEpisode = item.status === 'watching' ? episodes.at(-1) : undefined;
-  const progress = progressText(item.type, item.progress, lastEpisode);
+  const place = progressText(item.type, item.progress, lastEpisode);
+  // "2. sezondayım" becomes "2. sezonda kaldım"
+  const progress = item.status === 'paused' ? place.replace(/(d[ae])y[ıi]m$/, '$1 kaldım') : place;
 
   const finishedAt = item.finishedAt ? resolveTurkeyTimestamp(item.finishedAt, fullPath) : '';
 

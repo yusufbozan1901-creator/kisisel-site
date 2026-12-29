@@ -67,7 +67,7 @@ function FinishedWork({ item }: { readonly item: ShelfCard }) {
         {item.rating && <Rating value={item.rating} />}
       </span>
       <span className="mt-0.5 block text-[0.8125rem] leading-snug text-muted-foreground sm:text-sm">
-        {item.isPrivate ? 'Arkadaşlara özel' : item.detail}
+        {item.isPrivate ? 'Arkadaşlara özel' : (item.isPaused && item.progress) || item.detail}
       </span>
     </SmartLink>
   );

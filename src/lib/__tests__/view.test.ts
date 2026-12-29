@@ -19,6 +19,17 @@ describe('readShare', () => {
   });
 });
 
+describe('paused works', () => {
+  it.each([
+    ['S02E08', '2. sezon 8. bölümde kaldım'],
+    ['S02', '2. sezonda kaldım'],
+    ['İlk 2 sezonu izledim', 'İlk 2 sezonu izledim'],
+  ])('%s reads "%s"', async (progress, text) => {
+    const item = await parseShelfItem('x', `---\ntitle: X\ntype: Dizi\nstatus: Yarım kaldı\nprogress: ${progress}\n---\n`, 'x.md');
+    expect(item?.progress).toBe(text);
+  });
+});
+
 describe('toOwnerAddresses', () => {
   it('leads to the panel and leaves what was written alone', () => {
     const entry = {
