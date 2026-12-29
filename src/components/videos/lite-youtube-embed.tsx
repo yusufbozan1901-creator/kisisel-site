@@ -8,15 +8,19 @@ import { cn } from '@/lib/utils';
 interface LiteYouTubeEmbedProps {
   readonly youtubeId: string;
   readonly title: string;
+  /** Uses the sharpest picture there is */
+  readonly isLarge?: boolean;
   readonly className?: string;
 }
 
 export function LiteYouTubeEmbed({
   youtubeId,
   title,
+  isLarge,
   className,
 }: LiteYouTubeEmbedProps) {
   const [isLoaded, setIsLoaded] = React.useState(false);
+  const [isSharp, setSharp] = React.useState(isLarge);
 
   // Fallback if no youtubeId is provided
   if (!youtubeId) {
@@ -32,13 +36,13 @@ export function LiteYouTubeEmbed({
     );
   }
 
-  const thumbnailUrl = `https://i.ytimg.com/vi/${youtubeId}/hqdefault.jpg`;
+  const thumbnailUrl = `https://i.ytimg.com/vi/${youtubeId}/${isSharp ? 'maxresdefault' : 'hqdefault'}.jpg`;
 
   if (isLoaded) {
     return (
       <div
         className={cn(
-          'relative w-full aspect-video rounded-xl overflow-hidden bg-black border border-border shadow-md',
+          'relative w-full aspect-video rounded-xl overflow-hidden bg-black border border-border',
           className
         )}
       >
@@ -66,7 +70,7 @@ export function LiteYouTubeEmbed({
         }
       }}
       className={cn(
-        'group relative w-full aspect-video rounded-xl overflow-hidden bg-card border border-border hover:border-foreground/30 transition-colors cursor-pointer shadow-sm select-none',
+        'group relative w-full aspect-video rounded-xl overflow-hidden bg-card border border-border hover:border-foreground/30 transition-colors cursor-pointer select-none',
         className
       )}
     >
@@ -75,7 +79,9 @@ export function LiteYouTubeEmbed({
         src={thumbnailUrl}
         alt={title}
         fill
-        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+        sizes={isLarge ? '(max-width: 820px) 100vw, 820px' : '(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw'}
+        // Not every video has the sharp one
+        onError={() => setSharp(false)}
         className="object-cover group-hover:scale-105 transition-all duration-300"
       />
 

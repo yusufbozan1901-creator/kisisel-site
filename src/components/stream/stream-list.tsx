@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import { FilterTabs } from '@/components/common/filter-tabs';
+import { useVisitor } from '@/components/visitor/visitor';
 import type { StreamEntry, StreamKind } from '@/lib/stream';
 import { StreamCard } from './stream-card';
 
@@ -19,11 +20,16 @@ const FILTERS: readonly { readonly value: StreamKind | 'all'; readonly title: st
 ];
 
 interface StreamListProps {
+  /** What everyone sees; friends and the owner also get the rest */
   readonly entries: readonly StreamEntry[];
-  readonly isPrivate?: boolean;
 }
 
-export function StreamList({ entries, isPrivate }: StreamListProps) {
+export function StreamList({ entries: everyone }: StreamListProps) {
+  const { stream: own } = useVisitor();
+  const entries = React.useMemo(
+    () => (own.length > 0 ? [...everyone, ...own].sort((a, b) => Date.parse(b.date) - Date.parse(a.date)) : everyone),
+    [everyone, own]
+  );
   const [filter, setFilter] = React.useState<StreamKind | 'all'>('all');
   const [limit, setLimit] = React.useState(PAGE_SIZE);
   const [linkedId, setLinkedId] = React.useState('');
@@ -64,7 +70,7 @@ export function StreamList({ entries, isPrivate }: StreamListProps) {
         />
       )}
       {matching.slice(0, limit).map((entry) => (
-        <StreamCard key={entry.id} entry={entry} isHighlighted={entry.id === linkedId} isPrivate={isPrivate} />
+        <StreamCard key={entry.id} entry={entry} isHighlighted={entry.id === linkedId} />
       ))}
       {entries.length === 0 && <p className="py-6 text-muted-foreground">Henüz bir paylaşım yok.</p>}
       {matching.length > limit && (

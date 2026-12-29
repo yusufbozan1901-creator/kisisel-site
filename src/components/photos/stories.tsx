@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { mediumPhotoUrl, photoUrl } from '@/lib/friends/photo-types';
+import { usePhotoUrls } from '@/components/visitor/visitor';
 import { cn } from '@/lib/utils';
 
 export interface StoryView {
@@ -25,8 +25,17 @@ function readSeen(): string {
   }
 }
 
-/** The stories of the last 24 hours, oldest first, behind one round picture. */
-export function Stories({ stories }: { readonly stories: readonly StoryView[] }) {
+const PICTURE = 'block size-[88px] rounded-full sm:size-[148px]';
+
+interface StoriesProps {
+  /** Those of the last 24 hours, oldest first */
+  readonly stories: readonly StoryView[];
+  /** The round picture they open from */
+  readonly children: React.ReactNode;
+}
+
+export function Stories({ stories, children }: StoriesProps) {
+  const { full } = usePhotoUrls();
   const dialog = React.useRef<HTMLDialogElement>(null);
   const stored = React.useSyncExternalStore(noChanges, readSeen, () => '');
   const [seenNow, setSeenNow] = React.useState('');
@@ -37,9 +46,8 @@ export function Stories({ stories }: { readonly stories: readonly StoryView[] })
 
   const seen = seenNow > stored ? seenNow : stored;
   const unseen = stories.filter(({ date }) => date > seen).length;
-  const latest = stories.at(-1);
   const story = stories[index];
-  if (!latest) return null;
+  if (stories.length === 0) return <div className={PICTURE}>{children}</div>;
 
   const show = (next: number) => {
     const target = stories[next];
@@ -69,15 +77,13 @@ export function Stories({ stories }: { readonly stories: readonly StoryView[] })
 
   return (
     <>
-      <button type="button" onClick={open} className="mb-3 flex items-center gap-3.5 text-left">
-        <span className={cn('size-[72px] shrink-0 rounded-full border-[3px] p-[3px]', unseen > 0 ? 'border-foreground' : 'border-border')}>
-          {/* eslint-disable-next-line @next/next/no-img-element -- friends' pictures cannot go through the optimizer */}
-          <img src={mediumPhotoUrl(latest.photoId)} alt="" className="size-full rounded-full object-cover" />
-        </span>
-        <span>
-          <b className="block font-semibold">{unseen > 0 ? `${unseen} yeni hikaye` : 'Hikayeler'}</b>
-          <span className="text-[0.9375rem] text-muted-foreground">{latest.age}</span>
-        </span>
+      <button
+        type="button"
+        onClick={open}
+        aria-label={unseen > 0 ? `${unseen} yeni hikaye` : 'Hikayeler'}
+        className={cn(PICTURE, 'border-[3px] p-[3px]', unseen > 0 ? 'border-band-foreground' : 'border-white/25')}
+      >
+        {children}
       </button>
 
       <dialog
@@ -104,7 +110,7 @@ export function Stories({ stories }: { readonly stories: readonly StoryView[] })
             {/* eslint-disable-next-line @next/next/no-img-element -- friends' pictures cannot go through the optimizer */}
             <img
               key={story.id}
-              src={photoUrl(story.photoId)}
+              src={full(story.photoId)}
               alt={story.caption || 'Hikaye'}
               draggable={false}
               className="absolute inset-0 size-full object-contain [-webkit-touch-callout:none]"

@@ -3,6 +3,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { deleteAction, logoutAction, photoAction, refreshAction, saveAction } from '@/app/panel/actions';
+import { setOwner } from '@/components/visitor/visitor';
 import type { Member } from '@/lib/members/members';
 import {
   isPrivatePath,
@@ -70,6 +71,7 @@ function emptyWork(type: ShelfInput['type']): ShelfInput {
     rating: null,
     poster: '',
     progress: '',
+    pages: '',
     categories: [],
     year: '',
     finishedAt: '',
@@ -190,6 +192,7 @@ const noteText = (body: string) => body.replace(/!\[[^\]]*\]\([^)]*\)/g, '').rep
 /** A phone that is signed out must not go on showing what friends write. */
 async function signOut(): Promise<void> {
   await turnOffPush();
+  setOwner(false);
   await logoutAction();
 }
 
@@ -304,7 +307,7 @@ function HomeScreen({ data, members, onMembersChange }: HomeScreenProps) {
       <div className="panel-row">
         <div className="panel-row-text">
           <b>Ana sayfa</b>
-          <span className="panel-hint">Şu sıralar, bir söz, giriş yazısı</span>
+          <span className="panel-hint">Hedefin, bir söz, giriş yazısı</span>
         </div>
         <a className="panel-button" href={linkTo('ayarlar')} aria-label="Ana sayfa: düzenle">
           Düzenle
@@ -444,6 +447,9 @@ export function PanelApp({ initialData, initialMembers, pushKey }: PanelAppProps
       navigator.serviceWorker?.removeEventListener('message', onMessage);
     };
   }, []);
+
+  // The public pages then show the owner's buttons and what friends see
+  React.useEffect(() => setOwner(true), []);
 
   React.useEffect(() => {
     // The panel works without these

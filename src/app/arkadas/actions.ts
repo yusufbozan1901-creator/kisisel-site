@@ -64,7 +64,7 @@ export async function memberLoginAction(_previous: FormState, formData: FormData
     return null;
   });
   if (failure) return { values, ...failure };
-  redirect('/arkadas');
+  redirect('/arkadas?giris=1');
 }
 
 export async function registerAction(_previous: FormState, formData: FormData): Promise<FormState> {

@@ -11,11 +11,11 @@ export const SITE_CONFIG = {
 
 export const NAV_ITEMS: readonly NavItem[] = [
   { title: 'Akış', href: '/' },
+  { title: 'Fotoğraflar', href: '/fotograflar' },
   { title: 'Raf', href: '/rafim' },
   { title: 'Videolar', href: '/videolar' },
   { title: 'Yazılar', href: '/blog' },
-  { title: 'Profil', href: '/profil' },
-  { title: 'Arkadaşlar', href: '/arkadas' },
+  { title: 'Hakkımda', href: '/profil' },
 ] as const;
 
 export const SOCIAL_LINKS: readonly SocialLink[] = [] as const;

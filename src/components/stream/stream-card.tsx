@@ -1,7 +1,7 @@
 import Image from 'next/image';
-import Link from 'next/link';
 import { Comments } from '@/components/comments/comments';
 import { Poster } from '@/components/common/poster';
+import { SmartLink } from '@/components/common/smart-link';
 import { ShareButton } from '@/components/common/share-button';
 import { AudioPlayer } from '@/components/mdx/audio-player';
 import { PhotoStrip } from '@/components/photos/photo-strip';
@@ -74,12 +74,12 @@ interface StreamCardProps {
   readonly entry: StreamEntry;
   /** Reached through a link to this share */
   readonly isHighlighted: boolean;
-  /** Shown to friends only, so it is not offered for sharing */
-  readonly isPrivate?: boolean;
 }
 
-export function StreamCard({ entry, isHighlighted, isPrivate }: StreamCardProps) {
+export function StreamCard({ entry, isHighlighted }: StreamCardProps) {
   const isNote = entry.kind === 'note';
+  // Not offered for sharing
+  const isPrivate = entry.ref.startsWith('ozel/');
   const isPhoto = entry.kind === 'photo';
   const isWork = entry.kind === 'movie' || entry.kind === 'series' || entry.kind === 'book';
 
@@ -87,7 +87,7 @@ export function StreamCard({ entry, isHighlighted, isPrivate }: StreamCardProps)
     <article
       id={entry.id}
       className={cn(
-        'scroll-mt-4 border-b border-border py-6',
+        'scroll-mt-16 border-b border-border py-6',
         isHighlighted && '-mx-4 rounded-lg px-4 ring-1 ring-foreground/50'
       )}
     >
@@ -100,17 +100,17 @@ export function StreamCard({ entry, isHighlighted, isPrivate }: StreamCardProps)
       {!isNote && !isPhoto && (
         <div className="flex gap-3.5 sm:gap-[1.125rem]">
           {isWork && (
-            <Link href={entry.href} tabIndex={-1} aria-hidden="true" className="w-[72px] shrink-0 self-start sm:w-[84px]">
+            <SmartLink href={entry.href} tabIndex={-1} aria-hidden="true" className="w-[72px] shrink-0 self-start sm:w-[84px]">
               <Poster src={entry.poster} title={entry.title} sizes="84px" decorative />
-            </Link>
+            </SmartLink>
           )}
           <div className="min-w-0 flex-1">
             <p className="text-[0.9375rem] text-muted-foreground">{entry.label}</p>
             <h2 className="mb-1 text-[1.3125rem] font-semibold leading-tight tracking-tight [overflow-wrap:anywhere]">
               {entry.href ? (
-                <Link href={entry.href} className="underline-offset-4 hover:underline">
+                <SmartLink href={entry.href} className="underline-offset-4 hover:underline">
                   {entry.title}
-                </Link>
+                </SmartLink>
               ) : (
                 entry.title
               )}
@@ -150,7 +150,10 @@ export function StreamCard({ entry, isHighlighted, isPrivate }: StreamCardProps)
       {entry.quote && <Quoted quote={entry.quote} />}
 
       <div className="mt-1.5 flex items-center justify-between gap-4 text-[0.9375rem] text-muted-foreground">
-        <time dateTime={entry.date}>{entry.formattedDate}</time>
+        <span>
+          <time dateTime={entry.date}>{entry.formattedDate}</time>
+          {isPrivate && ' · Arkadaşlara özel'}
+        </span>
         {!isPrivate && (
           <ShareButton title={entry.title || entry.text.slice(0, 100) || 'Yusuf Bozan'} url={`/#${entry.id}`} />
         )}

@@ -11,7 +11,7 @@ interface FilterTabsProps<T extends string> {
 
 export function FilterTabs<T extends string>({ label, options, value, onChange }: FilterTabsProps<T>) {
   return (
-    <div role="group" aria-label={label} className="flex flex-wrap gap-x-5 border-b border-border">
+    <div role="group" aria-label={label} className="-mx-5 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
       {options.map((option) => (
         <button
           key={option.value}
@@ -19,10 +19,8 @@ export function FilterTabs<T extends string>({ label, options, value, onChange }
           aria-pressed={option.value === value}
           onClick={() => onChange(option.value)}
           className={cn(
-            '-mb-px min-h-12 border-b-2 transition-colors',
-            option.value === value
-              ? 'border-foreground text-foreground'
-              : 'border-transparent text-muted-foreground hover:text-foreground'
+            'min-h-11 shrink-0 rounded-full px-4 text-[0.96875rem] transition-colors',
+            option.value === value ? 'bg-foreground text-background' : 'bg-muted hover:brightness-95 dark:hover:brightness-125'
           )}
         >
           {option.title}

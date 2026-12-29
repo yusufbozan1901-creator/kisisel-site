@@ -2,12 +2,12 @@
 
 import * as React from 'react';
 import { Heart } from 'lucide-react';
+import { LIKE_URL, setLikeCount, useVisitor } from '@/components/visitor/visitor';
 import { cn } from '@/lib/utils';
-import { LIKE_URL, setLikeCount, useFriend } from './friend';
 
 /** Friends see how many liked a share; whose they are is only shown in the panel. */
 export function LikeButton({ target, title }: { readonly target: string; readonly title: string }) {
-  const { count, isMine } = useFriend().likes[target] ?? { count: 0, isMine: false };
+  const { count, isMine } = useVisitor().likes[target] ?? { count: 0, isMine: false };
   const [isBusy, setBusy] = React.useState(false);
   const [error, setError] = React.useState('');
 

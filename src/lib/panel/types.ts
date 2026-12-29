@@ -77,6 +77,7 @@ export const ShelfInputSchema = z.object({
   rating,
   poster: line,
   progress: line,
+  pages: line,
   categories: z.array(line).max(30),
   year: line,
   finishedAt: line,

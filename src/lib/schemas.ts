@@ -161,6 +161,8 @@ export const ShelfItemSchema = z.object({
     })
     .pipe(z.enum(['completed', 'reading', 'masterpiece', 'watching'])),
   progress: z.union([z.string(), z.number()]).transform((val) => String(val).trim()).optional().default(''),
+  /** How many pages the book has */
+  pages: z.union([z.string(), z.number()]).transform(String).catch('').default(''),
   /** Set when something being watched or read is finished */
   finishedAt: DateTextSchema,
   /** false keeps it off the Akış */

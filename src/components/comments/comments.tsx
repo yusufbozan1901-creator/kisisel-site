@@ -3,8 +3,8 @@
 import * as React from 'react';
 import type { CommentQuote, CommentView } from '@/lib/friends/comments';
 import { MAX_COMMENT_LENGTH } from '@/lib/friends/limits';
+import { COMMENTS_URL, setCount, useVisitor } from '@/components/visitor/visitor';
 import { cn, normalizeForMatch } from '@/lib/utils';
-import { COMMENTS_URL, setCount, useFriend } from './friend';
 import { LikeButton } from './like-button';
 
 const LINK = 'inline-flex min-h-11 items-center text-[0.9375rem] text-muted-foreground underline-offset-4 hover:text-foreground hover:underline';
@@ -253,9 +253,9 @@ interface CommentsProps {
 
 /** Likes and the conversation under a share. Shows nothing to visitors who are not signed in as a friend. */
 export function Comments({ target, title, className }: CommentsProps) {
-  const { isFriend, comments } = useFriend();
+  const { kind, comments } = useVisitor();
   const [isOpen, setOpen] = React.useState(false);
-  if (!isFriend) return null;
+  if (kind !== 'friend') return null;
   const count = comments[target] ?? 0;
   const label = count > 0 ? `${count} yorum` : 'Yorum yap';
   return (

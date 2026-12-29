@@ -2,10 +2,11 @@ import Image from 'next/image';
 import { Comments } from '@/components/comments/comments';
 import { Poster } from '@/components/common/poster';
 import { ShareButton } from '@/components/common/share-button';
+import { ReadBar } from '@/components/shelf/read-bar';
 import { ImageLightbox } from '@/components/mdx/image-lightbox';
 import { Container } from '@/components/ui/container';
 import type { Episode, ShelfItem } from '@/lib/schemas';
-import { describeItem } from '@/lib/shelf';
+import { describeItem, toShelfCard } from '@/lib/shelf';
 import { formatDate, isUnoptimized } from '@/lib/utils';
 
 function EpisodeRow({ episode, workRef }: { readonly episode: Episode; readonly workRef: string }) {
@@ -114,6 +115,7 @@ export function WorkView({ item, isPrivate }: WorkViewProps) {
               </p>
             )}
             {item.progress && <p>{item.progress}</p>}
+            <ReadBar item={toShelfCard(item)} className="mt-2 max-w-xs" />
             {facts && <p className="mt-2 text-[0.9375rem]">{facts}</p>}
           </div>
         </Container>

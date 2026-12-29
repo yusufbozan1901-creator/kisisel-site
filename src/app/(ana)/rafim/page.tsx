@@ -1,9 +1,8 @@
 import type { Metadata } from 'next';
-import { PageBand } from '@/components/common/page-band';
 import { ShelfGrid } from '@/components/shelf/shelf-grid';
 import { Container } from '@/components/ui/container';
 import { SITE_CONFIG } from '@/config/site';
-import { describeItem, getAllShelfItems, isInProgress } from '@/lib/shelf';
+import { getAllShelfItems, toShelfCard } from '@/lib/shelf';
 
 const DESCRIPTION = 'İzlediğim filmler ve diziler, okuduğum kitaplar.';
 
@@ -23,22 +22,9 @@ export default async function RafimPage() {
   const items = await getAllShelfItems();
 
   return (
-    <>
-      <PageBand title="Raf" text={DESCRIPTION} />
-      <Container className="pb-16 pt-3">
-        <ShelfGrid
-          items={items.map((item) => ({
-            slug: item.slug,
-            title: item.title,
-            type: item.type,
-            poster: item.poster,
-            rating: item.rating,
-            year: item.year,
-            detail: describeItem(item),
-            isInProgress: isInProgress(item),
-          }))}
-        />
-      </Container>
-    </>
+    <Container className="pb-16 pt-6 sm:pt-8">
+      <h1 className="sr-only">Raf</h1>
+      <ShelfGrid items={items.map((item) => toShelfCard(item))} />
+    </Container>
   );
 }

@@ -20,6 +20,13 @@ export function progressText(type: ShelfItem['type'], progress: string, lastEpis
   return place[2] ? `${Number(place[1])}. sezon ${Number(place[2])}. bölümdeyim` : `${Number(place[1])}. sezondayım`;
 }
 
+/** How much of a book is read, from "s. 387" and its number of pages; null when that is not known. */
+export function readShare(progress: string, pages: string): number | null {
+  const page = Number(progress.match(/(\d+)/)?.[1]);
+  const total = Number(pages);
+  return page > 0 && total >= page ? page / total : null;
+}
+
 /** Reads one work from its markdown text; null when something required is missing. */
 export async function parseShelfItem(slug: string, fileContents: string, fullPath: string): Promise<ShelfItem | null> {
   marked.use({ gfm: true, breaks: true });
@@ -117,6 +124,28 @@ const TYPE_TEXT: Record<ShelfItem['type'], string> = { movie: 'Film', series: 'D
 /** e.g. "Dizi, izliyorum" */
 export function describeItem(item: ShelfItem): string {
   return `${TYPE_TEXT[item.type]}, ${STATUS_TEXT[item.status]}`;
+}
+
+/** What a list of works shows of each one */
+export interface ShelfCard extends Pick<ShelfItem, 'slug' | 'title' | 'type' | 'poster' | 'rating' | 'year' | 'progress'> {
+  readonly href: string;
+  readonly isPrivate: boolean;
+  readonly isInProgress: boolean;
+  readonly detail: string;
+  readonly pages: string;
+  /** 0 to 1, for books whose number of pages is known */
+  readonly readShare: number | null;
+}
+
+export function toShelfCard(item: ShelfItem, isPrivate = false): ShelfCard {
+  const { slug, title, type, poster, rating, year, progress, pages } = item;
+  return {
+    slug, title, type, poster, rating, year, progress, pages, isPrivate,
+    href: `${isPrivate ? '/arkadas/raf' : '/rafim'}/${slug}`,
+    isInProgress: isInProgress(item),
+    detail: describeItem(item),
+    readShare: type === 'book' && isInProgress(item) ? readShare(progress, pages) : null,
+  };
 }
 
 /** What the home page opens with: things in progress, most recently touched first, else the last finished. */

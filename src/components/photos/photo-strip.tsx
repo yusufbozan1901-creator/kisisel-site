@@ -1,7 +1,8 @@
 'use client';
 
 import * as React from 'react';
-import { mediumPhotoUrl, photoUrl, type PhotoView } from '@/lib/friends/photo-types';
+import { usePhotoUrls } from '@/components/visitor/visitor';
+import type { PhotoView } from '@/lib/friends/photo-types';
 
 interface PhotoStripProps {
   readonly photos: readonly PhotoView[];
@@ -12,6 +13,7 @@ interface PhotoStripProps {
 export function PhotoStrip({ photos, alt }: PhotoStripProps) {
   const strip = React.useRef<HTMLDivElement>(null);
   const [index, setIndex] = React.useState(0);
+  const { full, medium } = usePhotoUrls();
   const first = photos[0];
   if (!first) return null;
   // One shape for all, so the page does not jump while swiping
@@ -35,8 +37,8 @@ export function PhotoStrip({ photos, alt }: PhotoStripProps) {
           // eslint-disable-next-line @next/next/no-img-element -- friends' pictures cannot go through the optimizer
           <img
             key={photo.id}
-            src={mediumPhotoUrl(photo.id)}
-            data-full={photoUrl(photo.id)}
+            src={medium(photo.id)}
+            data-full={full(photo.id)}
             alt={photos.length > 1 ? `${alt}, ${position + 1}. fotoğraf` : alt}
             loading="lazy"
             className="w-full shrink-0 cursor-zoom-in snap-center object-cover"

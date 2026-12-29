@@ -29,6 +29,18 @@ export function extractYouTubeId(urlOrId: string): string {
   return match ? match[1]! : trimmed;
 }
 
+/** What a list of videos shows of each one */
+export interface VideoCard extends Pick<VideoItem, 'title' | 'youtubeId' | 'description' | 'formattedDate'> {
+  /** e.g. "videolar/ilk-video" */
+  readonly ref: string;
+  /** ISO date, or empty */
+  readonly date: string;
+}
+
+export function toVideoCard({ slug, title, youtubeId, description, date, formattedDate }: VideoItem, isPrivate = false): VideoCard {
+  return { ref: `${isPrivate ? 'ozel/' : ''}videolar/${slug}`, title, youtubeId, description, date: String(date ?? ''), formattedDate };
+}
+
 /** Reads one video from its markdown text. */
 export async function parseVideo(slug: string, fileContents: string, fullPath: string): Promise<VideoItem> {
   marked.use({ gfm: true, breaks: true });

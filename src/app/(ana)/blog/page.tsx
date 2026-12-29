@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { PageBand } from '@/components/common/page-band';
 import { Container } from '@/components/ui/container';
 import { BlogListClient } from '@/components/sections/blog-list-client';
 import { getAllPosts } from '@/lib/posts';
@@ -34,11 +33,9 @@ export default function BlogPage() {
   const posts = getAllPosts();
 
   return (
-    <>
-      <PageBand title="Yazılar" />
-      <Container className="py-9 sm:py-12">
-        <BlogListClient posts={posts} />
-      </Container>
-    </>
+    <Container className="pb-16 pt-6 sm:pt-8">
+      <h1 className="sr-only">Yazılar</h1>
+      <BlogListClient posts={posts} />
+    </Container>
   );
 }

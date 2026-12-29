@@ -5,6 +5,7 @@ import { SITE_CONFIG } from '@/config/site';
 import { ThemeProvider } from '@/components/common/theme-provider';
 import { Navbar } from '@/components/common/navbar';
 import { Footer } from '@/components/common/footer';
+import { isMembersEnabled } from '@/lib/members/db';
 import { getNavItems } from '@/lib/navigation';
 import { HideOnPanel } from '@/components/common/hide-on-panel';
 import { InstallPrompt } from '@/components/pwa/install-prompt';
@@ -108,7 +109,7 @@ export default async function RootLayout({
               İçeriğe Atla
             </a>
             <HideOnPanel>
-              <Navbar items={navItems} />
+              <Navbar hasMembers={isMembersEnabled()} />
             </HideOnPanel>
             <main id="main-content" className="flex-1">
               {children}

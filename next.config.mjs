@@ -1,3 +1,5 @@
+const CONTENT_FOLDERS = ['./yazilar/**/*', './videolar/**/*', './raf/**/*', './akis/**/*'];
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
@@ -21,11 +23,13 @@ const nextConfig = {
   },
   // These pages are made per visitor, and look into the content folders: the menu for videos and posts, notes for what they quote
   outputFileTracingIncludes: {
-    '/arkadas{,/**}': ['./yazilar/**/*', './videolar/**/*', './raf/**/*', './akis/**/*'],
+    '/arkadas{,/**}': CONTENT_FOLDERS,
+    '/panel/ben': CONTENT_FOLDERS,
   },
   // Pages that moved; browsers keep the #anchor of old links
   redirects: async () => [
     { source: '/akis', destination: '/', permanent: true },
+    { source: '/arkadas/fotograflar', destination: '/fotograflar', permanent: true },
     { source: '/about', destination: '/profil', permanent: true },
   ],
   headers: async () => [

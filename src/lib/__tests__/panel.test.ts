@@ -15,6 +15,7 @@ const series: ShelfInput = {
   rating: null,
   poster: '',
   progress: '',
+  pages: '',
   categories: ['Suç', 'Dram'],
   year: '2008',
   finishedAt: '',

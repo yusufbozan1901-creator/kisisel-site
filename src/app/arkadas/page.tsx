@@ -1,18 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { RememberFriend } from '@/components/comments/friend';
 import { PageBand } from '@/components/common/page-band';
 import { DeleteAccountForm, MemberLoginForm } from '@/components/members/member-forms';
-import { ImageLightbox } from '@/components/mdx/image-lightbox';
-import { StreamList } from '@/components/stream/stream-list';
-import { Stories } from '@/components/photos/stories';
 import { Container } from '@/components/ui/container';
-import { getFriendStream } from '@/lib/friends/content';
-import { listPhotoPosts } from '@/lib/friends/photos';
+import { RememberFriend } from '@/components/visitor/visitor';
 import { isMembersEnabled } from '@/lib/members/db';
 import type { Member } from '@/lib/members/members';
 import { getCurrentMember } from '@/lib/members/session';
-import { formatAge } from '@/lib/utils';
 import { memberLogoutAction } from './actions';
 
 export const metadata: Metadata = {
@@ -40,15 +34,15 @@ function Account({ member }: { readonly member: Member }) {
   );
 }
 
-export default async function FriendsPage({ searchParams }: { readonly searchParams: Promise<{ sifre?: string }> }) {
+export default async function FriendsPage({ searchParams }: { readonly searchParams: Promise<{ sifre?: string; giris?: string }> }) {
   if (!isMembersEnabled()) {
     return <PageBand title="Arkadaşlar" text="Arkadaş girişi henüz açılmadı." />;
   }
 
   const member = await getCurrentMember();
+  const { sifre, giris } = await searchParams;
 
   if (!member) {
-    const { sifre } = await searchParams;
     return (
       <>
         <PageBand title="Arkadaşlar" text="Yalnızca onayladığım arkadaşlarımın gördüğü alan." />
@@ -79,35 +73,14 @@ export default async function FriendsPage({ searchParams }: { readonly searchPar
     );
   }
 
-  const [stream, storyPosts] = await Promise.all([getFriendStream(), listPhotoPosts('story')]);
-  const stories = storyPosts.reverse().map(({ id, caption, date, photos }) => ({
-    id,
-    caption,
-    date,
-    age: formatAge(date),
-    photoId: photos[0]!.id,
-  }));
-  const hasPhotos = stream.some(({ kind }) => kind === 'photo');
-
   return (
     <>
-      <PageBand title={`Hoş geldin, ${member.name}`} text="Burada yalnızca arkadaşlarımla paylaştıklarım var. Akış'taki ve Raf'taki paylaşımlarıma da yorum yazabilirsin." />
-      <RememberFriend isFriend />
-      <ImageLightbox />
-      <Container className="pb-12 pt-5">
-        <div className="max-w-[640px]">
-          <Stories stories={stories} />
-          {hasPhotos && (
-            <Link href="/arkadas/fotograflar" className="inline-flex min-h-11 items-center underline underline-offset-4">
-              Bütün fotoğraflar
-            </Link>
-          )}
-          {stream.length > 0 ? (
-            <StreamList entries={stream} isPrivate />
-          ) : (
-            <p className="py-4 text-lg">Arkadaşlarıma özel paylaşımlarım burada görünecek. Henüz bir şey paylaşmadım.</p>
-          )}
-        </div>
+      <PageBand title={`Hoş geldin, ${member.name}`} text="Arkadaşlarıma özel paylaşımlarım, fotoğraflarım ve hikayelerim artık sayfamda sana görünüyor. Paylaşımların altına yorum da yazabilirsin." />
+      <RememberFriend isFriend goHome={giris === '1'} />
+      <Container className="pb-12 pt-8">
+        <Link href="/" className="inline-flex min-h-11 items-center rounded-lg bg-foreground px-5 font-semibold text-background hover:opacity-90">
+          Sayfama git
+        </Link>
         <Account member={member} />
       </Container>
     </>

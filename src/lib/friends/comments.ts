@@ -78,7 +78,7 @@ function toQuote(row: Row, shares: readonly Share[]): CommentQuote | null {
     label: entry.label || entry.formattedDate,
     title: entry.title,
     text: excerpt(entry.text),
-    href: hidden ? entry.href : `${entry.ref.startsWith('ozel/') ? '/arkadas' : '/'}#${entry.id}`,
+    href: hidden ? entry.href : `/#${entry.id}`,
   };
 }
 

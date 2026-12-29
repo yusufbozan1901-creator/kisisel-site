@@ -110,6 +110,10 @@ content:
         type: string
         description: "Örn. S02 veya s. 120. Dizilerde boş bırakırsan son not yazdığın bölüm gösterilir."
 
+      - name: pages
+        label: Kitap kaç sayfa?
+        type: string
+
       - name: finishedAt
         type: string
         hidden: true

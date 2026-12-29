@@ -170,6 +170,15 @@ export function ShelfForm({ initial, back, onSave, onDelete }: FormProps<ShelfIn
           onChange={(progress) => set({ progress })}
         />
       )}
+      {asksProgress && draft.type === 'Kitap' && (
+        <TextField
+          label="Kitap kaç sayfa? (istersen)"
+          value={draft.pages}
+          inputMode="numeric"
+          hint="Yazarsan sitede ne kadarını okuduğunu gösteren bir çizgi çıkar."
+          onChange={(pages) => set({ pages })}
+        />
+      )}
       {!isActive(draft.status) && <RatingField value={draft.rating} onChange={(rating) => set({ rating })} />}
       <WritingField
         label={draft.type === 'Dizi' ? 'Dizinin geneli hakkında yorumun' : 'Yorumun'}
@@ -551,8 +560,8 @@ export function SettingsForm({ initial, back, onSave }: FormProps<SettingsInput>
     'Ana sayfa',
     <>
       <p className="panel-hint">Boş bıraktığın bölümler sitede görünmez.</p>
-      <h2>Şu sıralar</h2>
-      <p className="panel-hint">Profilinde de görünür.</p>
+      <h2>Hedefin</h2>
+      <p className="panel-hint">Adının altında ve Hakkımda sekmesinde görünür.</p>
       <TextField label="Neyle uğraşıyorsun?" value={draft.focusTitle} onChange={(focusTitle) => set({ focusTitle })} />
       <TextField
         label="Kısa açıklama"
@@ -569,11 +578,12 @@ export function SettingsForm({ initial, back, onSave }: FormProps<SettingsInput>
       <h2>Bir söz</h2>
       <TextField label="Söz" value={draft.quote} multiline onChange={(quote) => set({ quote })} />
       <TextField label="Kime ait?" value={draft.quoteBy} onChange={(quoteBy) => set({ quoteBy })} />
-      <h2>Ana sayfanın girişi</h2>
-      <TextField label="Büyük başlık" value={draft.heroTitle} onChange={(heroTitle) => set({ heroTitle })} />
+      <h2>Sayfanın en üstü</h2>
+      <TextField label="Adın" value={draft.heroTitle} onChange={(heroTitle) => set({ heroTitle })} />
       <TextField
         label="Altındaki yazı"
         value={draft.heroDescription}
+        hint="Profilinde seni anlatan tek cümle varsa onun yerine o görünür."
         multiline
         onChange={(heroDescription) => set({ heroDescription })}
       />
