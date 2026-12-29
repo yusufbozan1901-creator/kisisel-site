@@ -76,6 +76,18 @@ const SCHEMA = `
     created_at timestamptz NOT NULL DEFAULT now()
   );
   CREATE INDEX IF NOT EXISTS photos_post ON photos (post_id);
+  CREATE TABLE IF NOT EXISTS push_keys (
+    id int PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+    public_key text NOT NULL,
+    private_key text NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS push_devices (
+    endpoint text PRIMARY KEY,
+    p256dh text NOT NULL,
+    auth text NOT NULL,
+    owner_key text NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now()
+  );
 `;
 
 let ready: Promise<Pool> | null = null;

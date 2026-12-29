@@ -26,6 +26,13 @@ function sign(expiresAt: number): string | null {
   return createHmac('sha256', `${config.token}\n${config.password}`).update(`panel:${expiresAt}`).digest('hex');
 }
 
+/** Changes with the password or the token, like the sessions. Not a secret by itself. */
+export function getOwnerKey(): string {
+  const config = getPanelConfig();
+  if (!config) return '';
+  return createHmac('sha256', `${config.token}\n${config.password}`).update('push-devices').digest('hex');
+}
+
 export function checkPassword(candidate: string): boolean {
   const config = getPanelConfig();
   return config !== null && safeEqual(candidate.trim(), config.password);

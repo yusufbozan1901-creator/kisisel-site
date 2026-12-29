@@ -87,14 +87,11 @@ export function MemberRequests(props: MembersProps) {
   );
 }
 
-export function MembersScreen({ back, ...props }: MembersProps & { readonly back: string }) {
+export function MembersScreen(props: MembersProps) {
   const { error, busyId, link, run } = useMemberActions(props);
   const friends = props.members.filter(({ status }) => status !== 'pending');
   return (
     <>
-      <a href={back} className="panel-link">
-        ← Geri
-      </a>
       <h1>Arkadaşların</h1>
       <p className="panel-hint">
         Erişimini kapattığın kişi hemen dışarıda kalır. Şifresini unutana yeni şifre bağlantısı hazırlayıp kendin gönder.

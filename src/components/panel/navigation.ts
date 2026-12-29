@@ -8,6 +8,8 @@ export function setUnsaved(value: boolean): void {
   hasUnsavedChanges = value;
 }
 
+export const hasUnsaved = () => hasUnsavedChanges;
+
 export function goTo(hash: string): void {
   window.location.hash = hash;
 }

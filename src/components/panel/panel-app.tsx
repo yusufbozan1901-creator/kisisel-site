@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { deleteAction, logoutAction, photoAction, saveAction } from '@/app/panel/actions';
+import { deleteAction, logoutAction, photoAction, refreshAction, saveAction } from '@/app/panel/actions';
 import type { Member } from '@/lib/members/members';
 import {
   isPrivatePath,
@@ -33,7 +33,10 @@ import {
 import { MemberRequests, MembersScreen, type MembersState } from './members';
 import { LikesScreen } from './likes';
 import { EditPhotoForm, NewPhotoForm, PhotoRow, type RunPhotoOperation } from './photos';
-import { goTo, setUnsaved, useScreen } from './navigation';
+import { goTo, hasUnsaved, setUnsaved, useScreen } from './navigation';
+import { PhoneScreen, PushOffer } from './phone';
+import { renewPush, showCount, startWorker, turnOffPush } from './push';
+import { Tabs } from './tabs';
 
 type Work = Saved<ShelfInput>;
 type AnyEntry = Work | Saved<NoteInput> | Saved<VideoInput> | Saved<PostInput>;
@@ -184,36 +187,21 @@ function TextRow({ text, date, entry }: TextRowProps) {
 
 const noteText = (body: string) => body.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/[*#>]/g, '').trim() || 'Fotoğraf';
 
+/** A phone that is signed out must not go on showing what friends write. */
+async function signOut(): Promise<void> {
+  await turnOffPush();
+  await logoutAction();
+}
+
 interface HomeScreenProps {
   readonly data: PanelData;
   readonly members: MembersState;
   readonly onMembersChange: (members: readonly Member[]) => void;
 }
 
-function MembersRow({ members }: { readonly members: MembersState }) {
-  if (members.kind === 'off') return null;
-  if (members.kind === 'error') {
-    return <p className="panel-error">Arkadaş listesi şu an okunamadı. Sayfayı biraz sonra yenile.</p>;
-  }
-  const count = members.members.filter(({ status }) => status === 'approved').length;
-  return (
-    <div className="panel-row">
-      <div className="panel-row-text">
-        <b>Arkadaşların</b>
-        <span className="panel-hint">{count > 0 ? `${count} kişi özel alanını görebiliyor` : 'Henüz onayladığın biri yok'}</span>
-      </div>
-      <a className="panel-button" href={linkTo('arkadaslar')} aria-label="Arkadaşların: aç">
-        Aç
-      </a>
-    </div>
-  );
-}
-
 function HomeScreen({ data, members, onMembersChange }: HomeScreenProps) {
   const [query, setQuery] = React.useState('');
   const wanted = normalizeForMatch(query);
-  const newComments = data.comments.filter(({ isNew }) => isNew).length;
-  const newLikes = data.likes.filter(({ isNew }) => isNew).length;
   const works = data.shelf.filter((work) => normalizeForMatch(work.title).includes(wanted));
 
   return (
@@ -222,25 +210,14 @@ function HomeScreen({ data, members, onMembersChange }: HomeScreenProps) {
         <Link href="/" className="panel-link">
           Siteye git
         </Link>
-        <form action={logoutAction}>
+        <form action={signOut}>
           <button type="submit" className="panel-link">
             Çıkış yap
           </button>
         </form>
       </div>
       {members.kind === 'on' && <MemberRequests members={members.members} onChange={onMembersChange} />}
-      {newComments > 0 && (
-        <a href={linkTo('yorumlar')} className="panel-quote">
-          <b className="panel-row-text">{newComments} yeni yorum var</b>
-          <span className="panel-link">Oku</span>
-        </a>
-      )}
-      {newLikes > 0 && (
-        <a href={linkTo('begeniler')} className="panel-quote">
-          <b className="panel-row-text">{newLikes} yeni beğeni var</b>
-          <span className="panel-link">Gör</span>
-        </a>
-      )}
+      <PushOffer href={linkTo('telefon')} />
       <h1>Ne eklemek istersin?</h1>
       <nav className="panel-add" aria-label="Ekle">
         <a href={linkTo('yeni', 'film')}>Film</a>
@@ -314,29 +291,7 @@ function HomeScreen({ data, members, onMembersChange }: HomeScreenProps) {
       />
 
       <h2>Sitenin geneli</h2>
-      <MembersRow members={members} />
-      {members.kind === 'on' && (
-        <div className="panel-row">
-          <div className="panel-row-text">
-            <b>Yorumlar</b>
-            <span className="panel-hint">{data.comments.length > 0 ? 'Oku, yanıtla ya da sil' : 'Henüz yorum yok'}</span>
-          </div>
-          <a className="panel-button" href={linkTo('yorumlar')} aria-label="Yorumlar: aç">
-            Aç
-          </a>
-        </div>
-      )}
-      {members.kind === 'on' && (
-        <div className="panel-row">
-          <div className="panel-row-text">
-            <b>Beğeniler</b>
-            <span className="panel-hint">{data.likes.length > 0 ? 'Kim neyi beğenmiş' : 'Henüz beğeni yok'}</span>
-          </div>
-          <a className="panel-button" href={linkTo('begeniler')} aria-label="Beğeniler: aç">
-            Aç
-          </a>
-        </div>
-      )}
+      {members.kind === 'error' && <p className="panel-error">Arkadaş listesi şu an okunamadı. Sayfayı biraz sonra yenile.</p>}
       <div className="panel-row">
         <div className="panel-row-text">
           <b>Profilin</b>
@@ -353,6 +308,15 @@ function HomeScreen({ data, members, onMembersChange }: HomeScreenProps) {
         </div>
         <a className="panel-button" href={linkTo('ayarlar')} aria-label="Ana sayfa: düzenle">
           Düzenle
+        </a>
+      </div>
+      <div className="panel-row">
+        <div className="panel-row-text">
+          <b>Telefonun</b>
+          <span className="panel-hint">Uygulamayı kur, bildirimleri aç</span>
+        </div>
+        <a className="panel-button" href={linkTo('telefon')} aria-label="Telefonun: aç">
+          Aç
         </a>
       </div>
     </>
@@ -424,14 +388,74 @@ const WORK_TYPES: Record<string, ShelfInput['type']> = { film: 'Film', dizi: 'Di
 interface PanelAppProps {
   readonly initialData: PanelData;
   readonly initialMembers: MembersState;
+  /** Empty when notifications cannot be offered */
+  readonly pushKey: string;
 }
 
-export function PanelApp({ initialData, initialMembers }: PanelAppProps) {
+/** Coming back to the panel after this long loads everything again */
+const STALE_MS = 60_000;
+
+const TAB_SCREENS = ['', 'yorumlar', 'begeniler', 'arkadaslar'];
+
+export function PanelApp({ initialData, initialMembers, pushKey }: PanelAppProps) {
   const [members, setMembers] = React.useState(initialMembers);
   const [data, setData] = React.useState(initialData);
   const [toast, setToast] = React.useState('');
   const [screen = '', target = '', extra = ''] = useScreen();
   const key = [screen, target, extra].join('/');
+  const newComments = data.comments.filter(({ isNew }) => isNew).length;
+  const newLikes = data.likes.filter(({ isNew }) => isNew).length;
+  const requests = members.kind === 'on' ? members.members.filter(({ status }) => status === 'pending').length : 0;
+
+  // How often everything was loaded again; the lists then start over to mark what is new
+  const [loads, setLoads] = React.useState(0);
+  const loadedAt = React.useRef(0);
+
+  const refresh = React.useEffectEvent(async () => {
+    if (hasUnsaved()) return;
+    loadedAt.current = Date.now();
+    const fresh = await refreshAction().catch(() => null);
+    if (hasUnsaved()) return;
+    if (fresh?.kind === 'signed-out') window.location.reload();
+    if (fresh?.kind !== 'fresh') return;
+    // Something saved meanwhile is newer than this
+    setData((current) => (current === data ? fresh.data : current));
+    setMembers((current) => (current === members ? fresh.members : current));
+    setLoads((count) => count + 1);
+  });
+
+  React.useEffect(() => {
+    loadedAt.current = Date.now();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible' && Date.now() - loadedAt.current > STALE_MS) void refresh();
+    };
+    // Sent by panel-sw.js when a notification is tapped while the panel is open
+    const onMessage = (event: MessageEvent) => {
+      const hash: unknown = event.data?.hash;
+      if (typeof hash !== 'string') return;
+      goTo(hash || HOME);
+      // After the screen has changed, and the question about unsaved text is answered
+      setTimeout(() => void refresh(), 100);
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    navigator.serviceWorker?.addEventListener('message', onMessage);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      navigator.serviceWorker?.removeEventListener('message', onMessage);
+    };
+  }, []);
+
+  React.useEffect(() => {
+    // The panel works without these
+    startWorker()
+      .then(() => renewPush(pushKey))
+      .catch(() => undefined);
+  }, [pushKey]);
+
+  const newCount = newComments + newLikes + requests;
+  React.useEffect(() => {
+    showCount(newCount).catch(() => undefined);
+  }, [newCount, loads]);
 
   React.useEffect(() => {
     if (!toast) return;
@@ -539,16 +563,17 @@ export function PanelApp({ initialData, initialMembers }: PanelAppProps) {
       }
     }
     if (screen === 'arkadaslar' && members.kind === 'on') {
-      return <MembersScreen members={members.members} onChange={changeMembers} back={HOME} />;
+      return <MembersScreen members={members.members} onChange={changeMembers} />;
     }
     if (screen === 'yorumlar' && members.kind === 'on') {
       const changeComments = (comments: PanelData['comments']) => setData((current) => ({ ...current, comments }));
-      return <CommentsScreen comments={data.comments} onChange={changeComments} titleOf={titleOf} back={HOME} />;
+      return <CommentsScreen key={loads} comments={data.comments} onChange={changeComments} titleOf={titleOf} />;
     }
     if (screen === 'begeniler' && members.kind === 'on') {
       const changeLikes = (likes: PanelData['likes']) => setData((current) => ({ ...current, likes }));
-      return <LikesScreen likes={data.likes} onChange={changeLikes} titleOf={titleOf} back={HOME} />;
+      return <LikesScreen key={loads} likes={data.likes} onChange={changeLikes} titleOf={titleOf} />;
     }
+    if (screen === 'telefon') return <PhoneScreen pushKey={pushKey} back={HOME} />;
     if (screen === 'profil') return <ProfileForm key={key} initial={data.settings} back={HOME} onSave={save} />;
     if (screen === 'ayarlar') return <SettingsForm key={key} initial={data.settings} back={HOME} onSave={save} />;
 
@@ -569,6 +594,9 @@ export function PanelApp({ initialData, initialMembers }: PanelAppProps) {
       <FriendsContext.Provider value={members.kind === 'on'}>
         <div className="panel-main">{content()}</div>
       </FriendsContext.Provider>
+      {members.kind === 'on' && TAB_SCREENS.includes(screen) && (
+        <Tabs current={screen} newComments={newComments} newLikes={newLikes} requests={requests} />
+      )}
       <div role="status">{toast && <div className="panel-toast">{toast}</div>}</div>
     </div>
   );

@@ -1,3 +1,4 @@
+import { after } from 'next/server';
 import { z } from 'zod';
 import { answer, forFriend, refuse } from '@/lib/friends/answer';
 import { addComment, countComments, deleteOwnComment, listComments } from '@/lib/friends/comments';
@@ -5,8 +6,9 @@ import { getFriendShares } from '@/lib/friends/content';
 import { countLikes } from '@/lib/friends/likes';
 import { MAX_COMMENT_LENGTH } from '@/lib/friends/limits';
 import { isOverLimit } from '@/lib/members/members';
+import { notifyOwner } from '@/lib/push/push';
 import { isFromThisSite } from '@/lib/request';
-import { excerpt } from '@/lib/stream';
+import { nameOfEntry } from '@/lib/stream';
 
 const ref = z.string().min(1).max(300);
 
@@ -33,7 +35,7 @@ export async function GET(request: Request): Promise<Response> {
           .sort((a, b) => b.date.localeCompare(a.date))
           .map((entry) => ({
             ref: entry.ref,
-            title: entry.title || excerpt(entry.text) || 'Fotoğraf',
+            title: nameOfEntry(entry),
             detail: entry.label || entry.formattedDate,
           }))
       );
@@ -58,6 +60,15 @@ export async function POST(request: Request): Promise<Response> {
     if (!exists(target)) return refuse('Bu paylaşım artık yok.', 404);
     if (quoteRef && !exists(quoteRef)) return refuse('Alıntıladığın paylaşım artık yok.', 404);
     if (!(await addComment(member.id, input.data))) return refuse('Alıntıladığın yorum silinmiş.', 404);
+    const { text } = input.data;
+    after(() =>
+      notifyOwner('yorum', {
+        title: `${member.name} yorum yazdı`,
+        body: text.length > 200 ? `${text.slice(0, 200)}…` : text,
+        hash: '#/yorumlar',
+        tag: `yorum-${crypto.randomUUID()}`,
+      })
+    );
     return answer(await listComments(target, member.id, shares));
   });
 }

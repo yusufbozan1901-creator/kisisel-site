@@ -2,6 +2,7 @@
 
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { after } from 'next/server';
 import { isMembersEnabled } from '@/lib/members/db';
 import {
   checkLogin,
@@ -13,6 +14,7 @@ import {
   setPasswordByLink,
 } from '@/lib/members/members';
 import { NewPasswordSchema, RegisterSchema, normalizeUsername } from '@/lib/members/rules';
+import { notifyOwner } from '@/lib/push/push';
 import { MEMBER_COOKIE, getCurrentMember, getVisitorIp, startSession } from '@/lib/members/session';
 
 export interface FormState {
@@ -83,6 +85,10 @@ export async function registerAction(_previous: FormState, formData: FormData): 
 
     const result = await registerMember(input.data);
     if ('error' in result) return { error: result.error, values };
+    const { name, message } = input.data;
+    after(() =>
+      notifyOwner('istek', { title: `${name} arkadaşın olmak istiyor`, body: message, hash: '#/', tag: `istek-${result.id}` })
+    );
     await startSession(result.id);
     return null;
   });

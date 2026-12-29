@@ -69,6 +69,9 @@ export function excerpt(markdown: string): string {
   return `${text.slice(0, EXCERPT_LENGTH).replace(/\s+\S*$/, '')}…`;
 }
 
+/** What to call a share in one line. */
+export const nameOfEntry = ({ title, text }: Pick<StreamEntry, 'title' | 'text'>): string => title || excerpt(text) || 'Fotoğraf';
+
 export const EMPTY_ENTRY = {
   label: '', title: '', href: '', poster: '', rating: '', text: '', html: '', image: '', audio: '', youtubeId: '', tags: [], photos: [],
 } as const;

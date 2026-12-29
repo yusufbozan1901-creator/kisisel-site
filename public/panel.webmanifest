@@ -1,0 +1,22 @@
+{
+  "id": "/panel",
+  "name": "Panel",
+  "short_name": "Panel",
+  "description": "Sitene film, not, fotoğraf ve hikaye ekle.",
+  "lang": "tr",
+  "start_url": "/panel",
+  "scope": "/panel",
+  "display": "standalone",
+  "background_color": "#121413",
+  "theme_color": "#121413",
+  "icons": [
+    { "src": "/panel-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/panel-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/panel-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Kısa not", "url": "/panel#/yeni/not" },
+    { "name": "Fotoğraf", "url": "/panel#/yeni/foto" },
+    { "name": "Hikaye", "url": "/panel#/yeni/hikaye" }
+  ]
+}

@@ -30,6 +30,7 @@ import {
 } from '@/lib/members/members';
 import { deleteEntry, readPhotos, saveEntry } from '@/lib/panel/content';
 import { PanelError } from '@/lib/panel/github';
+import { loadMembers, loadPanel } from '@/lib/panel/load';
 import {
   EntryInputSchema,
   ImageUploadSchema,
@@ -39,6 +40,9 @@ import {
   type PanelData,
   type PanelResult,
 } from '@/lib/panel/types';
+import { deleteDevice, saveDevice, sendNews } from '@/lib/push/push';
+import { PushAddressSchema, PushDeviceSchema } from '@/lib/push/rules';
+import type { MembersState } from '@/components/panel/members';
 
 const DeleteSchema = z.object({
   path: z.string().regex(/^(ozel\/)?(raf|akis|videolar|yazilar)\/[^/\\]+\.md$/),
@@ -236,5 +240,47 @@ export async function likesSeenAction(until: unknown): Promise<OwnerLike[] | nul
   } catch (error) {
     console.error('Panel likes:', error);
     return null;
+  }
+}
+
+export type Fresh =
+  | { readonly kind: 'signed-out' }
+  | { readonly kind: 'failed' }
+  | { readonly kind: 'fresh'; readonly data: PanelData; readonly members: MembersState };
+
+/** Everything again, for a panel that stayed open in the background. */
+export async function refreshAction(): Promise<Fresh> {
+  if (!(await hasSession())) return { kind: 'signed-out' };
+  const [result, members] = await Promise.all([loadPanel(), loadMembers()]);
+  return result.ok ? { kind: 'fresh', data: result.data, members } : { kind: 'failed' };
+}
+
+const PushOperationSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('on'), device: PushDeviceSchema }),
+  z.object({ kind: z.literal('off'), endpoint: PushAddressSchema }),
+  z.object({ kind: z.literal('test'), endpoint: PushAddressSchema }),
+]);
+
+/** Returns what went wrong, or nothing. */
+export async function pushAction(input: unknown): Promise<string> {
+  if (!(await hasSession())) return 'Oturumun kapanmış. Sayfayı yenile ve tekrar gir.';
+  const operation = PushOperationSchema.safeParse(input);
+  if (!operation.success || !isMembersEnabled()) return 'Bu tarayıcının bildirimleri desteklenmiyor.';
+  try {
+    switch (operation.data.kind) {
+      case 'on':
+        await saveDevice(operation.data.device);
+        return '';
+      case 'off':
+        await deleteDevice(operation.data.endpoint);
+        return '';
+      case 'test': {
+        const news = { title: 'Bildirimler çalışıyor', body: 'Yenilik olunca böyle haber vereceğim.', hash: '#/telefon', tag: 'deneme' };
+        return (await sendNews(news, operation.data.endpoint)) > 0 ? '' : 'Gönderilemedi. Bildirimleri kapatıp yeniden aç.';
+      }
+    }
+  } catch (error) {
+    console.error('Push:', error);
+    return 'İşlem yapılamadı. Tekrar dene.';
   }
 }

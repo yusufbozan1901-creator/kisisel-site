@@ -10,10 +10,9 @@ interface LikesScreenProps {
   readonly onChange: (likes: readonly OwnerLike[]) => void;
   /** Title of a share, or empty when it no longer exists */
   readonly titleOf: (ref: string) => string;
-  readonly back: string;
 }
 
-export function LikesScreen({ likes, onChange, titleOf, back }: LikesScreenProps) {
+export function LikesScreen({ likes, onChange, titleOf }: LikesScreenProps) {
   // Stay marked as new until this screen is left
   const [newTargets] = React.useState(() => new Set(likes.filter(({ isNew }) => isNew).map(({ target }) => target)));
 
@@ -34,9 +33,6 @@ export function LikesScreen({ likes, onChange, titleOf, back }: LikesScreenProps
 
   return (
     <>
-      <a href={back} className="panel-link">
-        ← Geri
-      </a>
       <h1>Beğeniler</h1>
       <p className="panel-hint">Kimlerin beğendiğini yalnızca sen görürsün. Arkadaşların sadece sayıyı görür.</p>
       {likes.length === 0 && <p>Henüz beğeni yok.</p>}

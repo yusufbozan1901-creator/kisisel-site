@@ -5,16 +5,16 @@ import { commentAction, type CommentOperation } from '@/app/panel/actions';
 import type { OwnerComment } from '@/lib/panel/types';
 import { formatThoughtDate } from '@/lib/utils';
 import { TextField } from './fields';
+import { setUnsaved } from './navigation';
 
 interface CommentsScreenProps {
   readonly comments: readonly OwnerComment[];
   readonly onChange: (comments: readonly OwnerComment[]) => void;
   /** Title of a share, or empty when it no longer exists */
   readonly titleOf: (ref: string) => string;
-  readonly back: string;
 }
 
-export function CommentsScreen({ comments, onChange, titleOf, back }: CommentsScreenProps) {
+export function CommentsScreen({ comments, onChange, titleOf }: CommentsScreenProps) {
   // Stay marked as new until this screen is left
   const [newIds] = React.useState(() => comments.filter(({ isNew }) => isNew).map(({ id }) => id));
   const [replyTo, setReplyTo] = React.useState('');
@@ -48,20 +48,22 @@ export function CommentsScreen({ comments, onChange, titleOf, back }: CommentsSc
   });
   React.useEffect(() => markSeen(), []);
 
+  const write = (value: string) => {
+    setUnsaved(value.trim() !== '');
+    setText(value);
+  };
+
   const reply = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!text.trim()) return setError('Önce yanıtını yaz.');
     if (await run({ kind: 'reply', id: replyTo, text })) {
       setReplyTo('');
-      setText('');
+      write('');
     }
   };
 
   return (
     <>
-      <a href={back} className="panel-link">
-        ← Geri
-      </a>
       <h1>Yorumlar</h1>
       <p className="panel-hint">Yorumları yalnızca sen ve onayladığın arkadaşların görür.</p>
       {comments.length === 0 && <p>Henüz yorum yok.</p>}
@@ -92,7 +94,7 @@ export function CommentsScreen({ comments, onChange, titleOf, back }: CommentsSc
                 aria-label={`${comment.author}: yanıtla`}
                 onClick={() => {
                   setReplyTo(comment.id);
-                  setText('');
+                  write('');
                   setError('');
                 }}
               >
@@ -113,7 +115,7 @@ export function CommentsScreen({ comments, onChange, titleOf, back }: CommentsSc
           </div>
           {replyTo === comment.id && (
             <form onSubmit={reply}>
-              <TextField label="Yanıtın" value={text} multiline onChange={setText} />
+              <TextField label="Yanıtın" value={text} multiline onChange={write} />
               <p role="alert" className="panel-error">
                 {error}
               </p>
@@ -121,7 +123,11 @@ export function CommentsScreen({ comments, onChange, titleOf, back }: CommentsSc
                 <button type="submit" disabled={isBusy} className="panel-button">
                   {isBusy ? 'Gönderiliyor...' : 'Gönder'}
                 </button>
-                <button type="button" className="panel-link" onClick={() => setReplyTo('')}>
+                <button type="button" className="panel-link" onClick={() => {
+                    setReplyTo('');
+                    write('');
+                  }}
+                >
                   Vazgeç
                 </button>
               </div>
