@@ -8,6 +8,7 @@ import { Footer } from '@/components/common/footer';
 import { isMembersEnabled } from '@/lib/members/db';
 import { getNavItems } from '@/lib/navigation';
 import { HideOnPanel } from '@/components/common/hide-on-panel';
+import { Welcome } from '@/components/home/welcome';
 import { InstallPrompt } from '@/components/pwa/install-prompt';
 import '@/styles/globals.css';
 
@@ -117,6 +118,7 @@ export default async function RootLayout({
             <HideOnPanel>
               <Footer items={navItems} />
               <InstallPrompt />
+              {isMembersEnabled() && <Welcome firstName={SITE_CONFIG.name.split(' ')[0]!} />}
             </HideOnPanel>
           </div>
         </ThemeProvider>

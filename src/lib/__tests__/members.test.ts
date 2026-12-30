@@ -14,7 +14,12 @@ describe('member passwords', () => {
 });
 
 describe('sign-up rules', () => {
-  const input = { name: 'Ayşe', username: ' Ayşe_Işık', message: '', password: 'mavi-kalem-42' };
+  it('asks how we know each other', () => {
+    expect(RegisterSchema.safeParse({ ...input, message: ' ' }).success).toBe(false);
+    expect(RegisterSchema.safeParse(input).success).toBe(true);
+  });
+
+  const input = { name: 'Ayşe', username: ' Ayşe_Işık', message: 'Okuldan', password: 'mavi-kalem-42' };
 
   it('writes usernames one way', () => {
     expect(normalizeUsername('İREM.Çağ')).toBe('irem.cag');

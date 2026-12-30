@@ -24,7 +24,7 @@ export const RegisterSchema = z
   .object({
     name: z.string().trim().min(2, 'Adını yaz.').max(60, 'Adın çok uzun.'),
     username: UsernameSchema,
-    message: z.string().trim().max(300, 'Kısa bir not yeterli.'),
+    message: z.string().trim().min(2, 'Seni nereden tanıdığımı yaz.').max(300, 'Kısa bir not yeterli.'),
     password: NewPasswordSchema,
   })
   .refine(({ username, password }) => !normalizeUsername(password).includes(username), {

@@ -83,6 +83,14 @@ export function RegisterForm() {
         <>
           <Field label="Adın" name="name" defaultValue={values.name} autoComplete="name" maxLength={60} required />
           <Field
+            label="Seni nereden tanıyorum?"
+            name="message"
+            defaultValue={values.message}
+            maxLength={300}
+            hint="Örneğin okuldan, mahalleden ya da internetten. Yalnızca ben görürüm."
+            required
+          />
+          <Field
             label="Kullanıcı adı"
             name="username"
             defaultValue={values.username}
@@ -94,7 +102,6 @@ export function RegisterForm() {
             required
           />
           <Field label="Şifre" name="password" type="password" autoComplete="new-password" minLength={10} maxLength={200} hint="En az 10 karakter. Başka yerde kullanmadığın bir şifre seç." required />
-          <Field label="Nereden tanışıyoruz? (istersen)" name="message" defaultValue={values.message} maxLength={300} />
           <div className="hidden" aria-hidden="true">
             <input name="website" tabIndex={-1} autoComplete="off" />
           </div>
